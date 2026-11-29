@@ -162,7 +162,7 @@
 
   function nouvelleSim(p) {
     return { profil: p.profil, semaine: 0, energie: 75, moral: 70, argent: num(p.economies) || 0, prepSum: 0, prepN: 0, bonus: 0, sportFixe: 0,
-      notes: {}, quiz: [], hist: [], journal: [], evt: null, choix: null, stageEte: false, fini: false, vus: [], focus: "equilibre", suites: [] };
+      notes: {}, quiz: [], hist: [], journal: [], evt: null, choix: null, stageEte: false, fini: false, vus: [], focus: "equilibre", suites: [], arcs: {}, rel: {}, fins: {} };
   }
 
   /* Imprévu de la semaine : d'abord une suite prévue par un choix passé, sinon un tirage
@@ -174,12 +174,17 @@
     s.suites = s.suites || [];
     const i = s.suites.findIndex((x) => x.w <= w);
     if (i >= 0) return s.suites.splice(i, 1)[0].id;
+    // Étapes des histoires : à leur semaine (ou jusqu'à deux semaines plus tard), en alternance avec les imprévus.
+    s.arcs = s.arcs || {}; s.rel = s.rel || {};
+    const dues = CE.HISTOIRES.etapes.filter((e) => !s.vus.includes(e.id) && w >= e.semaine && w <= e.semaine + 3 && (!e.si || e.si(s, p)))
+      .sort((a, b) => a.semaine - b.semaine);
+    if (dues.length && (w > dues[0].semaine || dues.length > 1 || Math.random() < 0.75)) return dues[0].id;
     if (Math.random() > 0.85) return null;
     const pool = V.evenements.filter((e) => !e.seulementSuite && !s.vus.includes(e.id) && (!e.si || e.si(p))
       && (!e.de || w >= e.de) && (!e.a || w <= e.a) && (!e.rare || Math.random() < 0.35));
     return pool.length ? pool[Math.floor(Math.random() * pool.length)].id : null;
   }
-  const evtDef = (id) => SPECIAUX[id] || V.evenements.find((e) => e.id === id);
+  const evtDef = (id) => SPECIAUX[id] || V.evenements.find((e) => e.id === id) || CE.HISTOIRES.etapes.find((e) => e.id === id);
   const noteDe = (prep, energie) => clamp(Math.round(48 + 0.42 * prep + alea(-5, 5) - (energie < 25 ? 6 : 0)), 0, 100);
 
   /* Additionne deux ensembles d'effets (les nombres s'additionnent, le reste est remplacé). */
@@ -198,10 +203,16 @@
     let eff = ch ? Object.assign({}, ch.e) : {};
     let issue = null;
     if (ch && ch.risque) {
-      const ok = Math.random() < ch.risque.p;
+      const chance = typeof ch.risque.p === "function" ? ch.risque.p(s, p) : ch.risque.p;
+      const ok = Math.random() < chance;
       issue = Object.assign({ ok }, ok ? ch.risque.ok : ch.risque.ko);
       eff = sommer(eff, issue.e);
     }
+    // Histoires : souvenirs de l'arc, relations avec les personnages et fins.
+    s.arcs = s.arcs || {}; s.rel = s.rel || {}; s.fins = s.fins || {};
+    if (ev && ev.arc) s.arcs[ev.arc] = Object.assign(s.arcs[ev.arc] || {}, ch.arc || {});
+    [ch && ch.rel, issue && issue.rel].forEach((r) => r && Object.entries(r).forEach(([k, v]) => (s.rel[k] = clamp((s.rel[k] ?? 50) + v, 0, 100))));
+    Object.assign(s.fins, ch && ch.fin, issue && issue.fin);
     const fo = V.focus[s.focus] || V.focus.equilibre;
     const e = sommer(eff, fo.e);
 
@@ -307,29 +318,11 @@
       </div>`;
   }
 
-  /* ---------- Mise en scène style jeu ---------- */
-  const AVATARS = ["🧑‍🎓", "👩‍🎓", "👨‍🎓", "🧑🏽‍🎓", "👩🏿‍🎓", "👨🏻‍🎓"];
-  const LIEUX = [
-    { k: "maison", x: 9, ico: "🏠", nom: "Maison" }, { k: "campus", x: 31, nom: "Campus" },
-    { k: "sorties", x: 53, ico: "☕", nom: "Café" }, { k: "sport", x: 72, ico: "🏟️", nom: "Gym" },
-    { k: "travail", x: 91, ico: "🏪", nom: "Travail" },
-  ];
-  const LIEU_X = Object.fromEntries(LIEUX.map((l) => [l.k, l.x]));
-  const ARBRES = [19.5, 42, 62.5, 81.5], LAMPES = [24, 47, 67, 86];
-  const ACT_ICO = { cours: "📖", labo: "🧪", stage: "🩺", etude: "✏️", travail: "💼", sport: "⚽", sorties: "🎉", sommeil: "💤" };
-  const PARTICULES = { cours: ["💡", "❓", "📐"], labo: ["🧪", "⚗️", "💡"], stage: ["🩺", "📋", "💉"], etude: ["✏️", "✨", "📚"],
-    travail: ["🪙", "💵", "🪙"], sport: ["💦", "💪", "⚡"], sorties: ["🎵", "🎶", "😂"] };
-  const EVT_ICO = { quart: "💼", grippe: "🤒", equipe: "👥", cell: "📱", party: "🎉", atelier: "🧠", bourse: "💰", club: "🏀", quiz: "❓",
-    visite: "🏡", stage: "📄", loyer: "🏠", nuit: "🌙", prof: "👩‍🏫", rentree: "🎒", relache: "🏖️" };
-  const JOURS_COURTS = ["Lun.", "Mar.", "Mer.", "Jeu.", "Ven.", "Sam.", "Dim."];
-  const MOIS = ["janv.", "févr.", "mars", "avr.", "mai", "juin", "juil.", "août", "sept.", "oct.", "nov.", "déc."];
-  const METEO_ICO = { neige: "🌨️", pluie: "🌧️", feuilles: "🍂", clair: "🌤️" };
+  /* ---------- Mise en scène (dessin animé : voir vie-art.js et vie-scene.js) ---------- */
   const animOn = () => store.get("vie:anim", true);
-  const humeurDe = (e, m) => (e < 30 ? "🥱" : m >= 75 ? "😄" : m >= 55 ? "🙂" : m >= 35 ? "😐" : m >= 20 ? "😟" : "😫");
-  const humeur = (s) => humeurDe(s.energie, s.moral);
-  const lieuDe = (b) => (["cours", "labo", "stage"].includes(b.type) ? "campus" : b.type === "etude" ? (b.j < 5 && b.h < 17 ? "campus" : "maison") : b.type);
   const moyenneSession = (s) => Math.round(0.4 * (s.notes.mi ?? 0) + 0.6 * (s.notes.fin ?? 0));
-  const hasard = (t) => t[Math.floor(Math.random() * t.length)];
+  const humeurDe = (s) => (s.moral < 35 ? "triste" : s.moral < 55 || s.energie < 30 ? "neutre" : "content");
+  const lireLook = () => Object.assign({}, VIEART.LOOK_DEFAUT, store.get("vie:look", {}));
 
   /* Calendrier : le cégep commence vers la fin d'août, l'université après la fête du Travail. */
   function dateDe(p, w, j) {
@@ -351,284 +344,38 @@
     return sa === "automne" && r < 0.75 ? "feuilles" : "clair";
   }
 
-  /* Ciel : dégradé calculé heure par heure. */
-  const CIEL = [[0, "#0b1030", "#1b2350"], [5.5, "#141a40", "#2b3266"], [7, "#f59a6c", "#fcd9a8"], [9, "#5fb4ea", "#c4e8fb"], [16, "#4fa8e6", "#b8e2fa"],
-    [18, "#f39a5b", "#fbd08a"], [19.5, "#a94b78", "#f08a6b"], [21, "#262b63", "#4a3f78"], [23, "#0b1030", "#1b2350"], [24, "#0b1030", "#1b2350"]];
-  function melange(a, b, k) {
-    const pa = parseInt(a.slice(1), 16), pb = parseInt(b.slice(1), 16);
-    return `rgb(${[16, 8, 0].map((s) => Math.round(((pa >> s) & 255) * (1 - k) + ((pb >> s) & 255) * k)).join(",")})`;
-  }
-  function cielDe(h) {
-    h = ((h % 24) + 24) % 24;
-    let i = 0;
-    while (i < CIEL.length - 2 && CIEL[i + 1][0] <= h) i++;
-    const [h1, a1, b1] = CIEL[i], [h2, a2, b2] = CIEL[i + 1], k = (h - h1) / (h2 - h1 || 1);
-    return `linear-gradient(${melange(a1, a2, k)}, ${melange(b1, b2, k)})`;
-  }
-  function nuitDe(h) {
-    h = ((h % 24) + 24) % 24;
-    if (h >= 21 || h < 5.5) return 1;
-    if (h >= 18) return (h - 18) / 3;
-    return h < 8 ? 1 - (h - 5.5) / 2.5 : 0;
-  }
-  function astres(h) {
-    h = ((h % 24) + 24) % 24;
-    const arc = (k) => ({ left: 4 + 92 * k, top: 62 - Math.sin(Math.PI * k) * 52 });
-    const ks = (h - 6) / 14, hm = h >= 18 ? h - 18 : h + 6, kl = hm / 13;
-    return { soleil: Object.assign(arc(clamp(ks, 0, 1)), { op: ks > 0 && ks < 1 ? 1 : 0 }), lune: Object.assign(arc(clamp(kl, 0, 1)), { op: nuitDe(h) }) };
-  }
-  const styleAstre = (a) => `left:${a.left}%;top:${a.top}%;opacity:${a.op}`;
-
-  function sceneHtml(s, p, avatar) {
-    const fin = s.fini, moy = moyenneSession(s);
-    const w = fin ? V.semaines : s.semaine + 1;
-    const d = dateDe(p, w, 0), sa = saison(d), me = meteo(w, sa);
+  /* Horaire réel d'une semaine (la relâche n'a pas de cours). */
+  function blocsDe(p, w) {
     const relache = w === V.relache;
-    const blocs = construireHoraire(p).blocs.filter((b) => !(relache && ["cours", "labo", "stage"].includes(b.type)));
-    const h = fin ? 13 : 7, as = astres(h);
-    const hud = fin ? "🎓 Session terminée !" : `Semaine ${w} · ${JOURS_COURTS[0]} ${d.getDate()} ${MOIS[d.getMonth()]} · 7:00`;
-    const gouttes = me === "clair" ? "" : Array.from({ length: me === "pluie" ? 40 : 26 }, (_, i) =>
-      `<i style="left:${(i * 37 + 11) % 100}%;animation-delay:-${((i * 0.37) % 3).toFixed(2)}s;animation-duration:${me === "pluie" ? (0.6 + (i % 5) * 0.08).toFixed(2) : (3 + (i % 5) * 0.6).toFixed(1)}s">${me === "neige" ? "❄" : me === "feuilles" ? (i % 2 ? "🍂" : "🍁") : ""}</i>`).join("");
-    return `<div class="scene-wrap">
-      <div class="scene s-${sa} meteo-${me}" id="scene" style="--nuit:${nuitDe(h).toFixed(2)}">
-        <div class="ciel" id="sc-ciel" style="background:${cielDe(h)}"></div>
-        <div class="etoiles">${Array.from({ length: 22 }, (_, i) => `<i style="left:${(i * 53 + 7) % 100}%;top:${(i * 29 + 5) % 48}%"></i>`).join("")}</div>
-        <span class="astre" id="sc-soleil" style="${styleAstre(as.soleil)}">☀️</span><span class="astre" id="sc-lune" style="${styleAstre(as.lune)}">🌙</span>
-        <span class="nuage n1">☁️</span><span class="nuage n2">☁️</span><span class="nuage n3">☁️</span>
-        <div class="collines"></div>
-        ${ARBRES.map((x, i) => `<span class="arbre" style="left:${x}%">${sa === "hiver" || i % 2 ? "🌲" : "🌳"}</span>`).join("")}
-        ${LIEUX.map((l) => `<div class="lieu" style="left:${l.x}%"><i class="lumiere"></i><span>${l.k === "campus" ? (p.niveau === "uni" ? "🏛️" : "🏫") : l.ico}</span><small>${l.nom}</small></div>`).join("")}
-        ${LAMPES.map((x) => `<div class="lampe" style="left:${x}%"><i></i></div>`).join("")}
-        <div class="trottoir"></div><div class="route"><i class="ligne"></i></div>
-        <div class="meteo">${gouttes}</div>
-        <div class="joueur" id="avatar" style="left:${fin ? LIEU_X.campus : LIEU_X.maison}%"><span class="bulle" id="bulle">${fin ? (moy >= 60 ? "🎓" : "😮‍💨") : "🥣"}</span><span class="perso" id="perso">${avatar}</span><span class="humeur" id="humeur">${humeur(s)}</span></div>
-        <div class="hud"><b id="sc-hud">${hud}</b><span class="hud-meteo" title="Météo de la semaine">${METEO_ICO[me]}</span></div>
-        <div class="sc-ctrl" id="sc-ctrl" hidden>
-          <button type="button" data-sc="pause" title="Pause">⏸</button>
-          ${[1, 2, 4].map((v) => `<button type="button" data-sc="v" data-v="${v}" title="Vitesse ${v}×">${v}×</button>`).join("")}
-          <button type="button" data-sc="passer" title="Passer la semaine">⏭</button>
-        </div>
-        <div class="sc-overlay" id="sc-overlay"></div>
-      </div>
-      <div class="jours-strip" id="sc-strip">${JOURS.map((jn, j) => `<div class="js-jour" data-j="${j}"><b>${jn}</b><div class="js-barre">${blocs.filter((b) => b.j === j).map((b) => `<i class="t-${b.type}" style="left:${((b.h - 7) / 16) * 100}%;width:${(b.n / 16) * 100}%"></i>`).join("")}</div></div>`).join("")}<span class="js-tete" id="sc-tete" hidden></span></div>
-    </div>`;
+    return construireHoraire(p).blocs.filter((b) => !(relache && ["cours", "labo", "stage"].includes(b.type)));
   }
 
-  /* Moteur image par image : l'horloge avance, le personnage marche d'un lieu à l'autre selon l'horaire,
-     le ciel suit l'heure, les jauges évoluent en direct, puis l'imprévu et les examens s'affichent. */
-  function animerSemaine(vue, o) {
-    const scene = vue.querySelector("#scene");
-    if (!scene || !animOn()) { o.fini(); return null; }
-    const $ = (sel) => scene.querySelector(sel);
-    const av = $("#avatar"), perso = $("#perso"), bulle = $("#bulle"), hum = $("#humeur"), hud = $("#sc-hud"), ciel = $("#sc-ciel"),
-      soleil = $("#sc-soleil"), lune = $("#sc-lune"), ctrl = $("#sc-ctrl"), over = $("#sc-overlay");
-    const strip = vue.querySelector("#sc-strip"), tete = vue.querySelector("#sc-tete");
-    const { p, w } = o;
-    const relache = w === V.relache;
-    const blocs = construireHoraire(p).blocs.filter((b) => !(relache && ["cours", "labo", "stage"].includes(b.type)));
-    const fin = { energie: o.s.energie, moral: o.s.moral, argent: o.s.argent, prep: o.s.prepN ? o.s.prepSum / o.s.prepN : null };
-    const deb = { energie: o.avant.energie, moral: o.avant.moral, argent: o.avant.argent, prep: o.avant.prepN ? o.avant.prepSum / o.avant.prepN : null };
-    const jauge = (k) => vue.querySelector(`.jauge[data-j="${k}"]`);
-    const evtQuand = o.evt && (o.evt.id === "rentree" || o.evt.id === "relache") ? [0, 8.2] : [2, 12.5];
-    let vit = o.vitesse, pause = false, arrete = false, raf = 0, last = performance.now();
-    let j = 0, h = 7, x = LIEU_X.maison, dir = 1, phase = "jour", tPhase = 0, tAnim = 0, tFx = 0, hudTxt = "";
-    let evtFait = !o.evt, examFait = !o.epreuve, tOuvert = 0;
-    const bus = new Set(), vehicules = [];
+  /* Personnages résolus selon le niveau (prof de cégep ou d'université) et le teint du joueur (parent). */
+  function pnjDe(p, look) {
+    const P = CE.HISTOIRES.pnj, r = {};
+    Object.entries(P).forEach(([k, v]) => (r[k] = Object.assign({}, v)));
+    if (p.niveau === "uni") Object.assign(r.prof, { nom: P.prof.nomUni, look: P.prof.lookUni, o: P.prof.oUni });
+    r.parent.look = Object.assign({}, P.parent.look, { peau: look.peau });
+    return r;
+  }
 
-    strip.querySelectorAll(".js-barre").forEach((el, jj) => {
-      el.innerHTML = blocs.filter((x) => x.j === jj).map((x) => `<i class="t-${x.type}" style="left:${((x.h - 7) / 16) * 100}%;width:${(x.n / 16) * 100}%"></i>`).join("");
-    });
-    ctrl.hidden = false; tete.hidden = false;
-    scene.classList.add("anime");
-    const majCtrl = () => {
-      ctrl.querySelectorAll("[data-v]").forEach((b) => b.classList.toggle("on", Number(b.dataset.v) === vit));
-      ctrl.querySelector('[data-sc="pause"]').textContent = pause ? "▶" : "⏸";
+  /* Dialogue d'un imprévu ou d'une étape d'histoire. */
+  function dialogueDe(id, ev) {
+    const H = CE.HISTOIRES;
+    const d = ev.lignes ? ev : H.dialogues[id] || { pnj: "narrateur", lieu: "chambre", lignes: [ev.t] };
+    const reps = Array.isArray(d.rep) ? d.rep : [];
+    return {
+      pnj: d.pnj, lieu: d.lieu || "chambre", lignes: d.lignes && d.lignes.length ? d.lignes : [ev.t],
+      choix: ev.choix.map((c, k) => ({ t: c.t, risque: !!c.risque, rep: c.rep || reps[k] || "" })),
+      jour: id === "rentree" || id === "relache" ? 0 : ev.quiz ? 3 : ev.arc ? 1 : 2,
     };
-    majCtrl();
+  }
 
-    function terminer() {
-      if (arrete) return;
-      arrete = true;
-      cancelAnimationFrame(raf);
-      scene.removeEventListener("click", surClic);
-      vehicules.forEach((v) => v.el.remove());
-      o.fini();
-    }
-    function surClic(e) {
-      e.stopPropagation();
-      const b = e.target.closest("[data-sc]");
-      if (b) {
-        if (b.dataset.sc === "passer") { terminer(); return; }
-        if (b.dataset.sc === "pause") pause = !pause;
-        if (b.dataset.sc === "v") { vit = Number(b.dataset.v); store.set("vie:vitesse", vit); }
-        majCtrl();
-        return;
-      }
-      if ((phase === "evt" || phase === "exam") && performance.now() - tOuvert > 600) tOuvert = -1e9;
-    }
-    scene.addEventListener("click", surClic);
-
-    function fx(txt, px, cls = "") {
-      const e = document.createElement("span");
-      e.className = "fx " + cls; e.textContent = txt; e.style.left = px + "%";
-      scene.appendChild(e);
-      setTimeout(() => e.remove(), 1500);
-    }
-    const blocA = (hh) => blocs.find((b) => b.j === j && hh >= b.h && hh < b.h + b.n);
-    const bientot = () => blocs.find((b) => b.j === j && b.h > h && b.h - h <= 2.5);
-
-    function jauges(f) {
-      const val = (k) => (deb[k] == null ? fin[k] : deb[k] + (fin[k] - deb[k]) * f);
-      [["energie", 35, 60], ["moral", 35, 60], ["prep", 60, 80]].forEach(([k, ko, mid]) => {
-        const el = jauge(k);
-        if (!el || fin[k] == null) return;
-        const v = val(k), i = el.querySelector(".barre i");
-        i.style.width = clamp(v, 0, 100) + "%";
-        i.className = v < ko ? "ko" : v < mid ? "mid" : "ok";
-        el.querySelector("b").textContent = Math.round(v);
-      });
-      const ea = jauge("argent");
-      if (ea) { const v = Math.round(val("argent")), b = ea.querySelector("b"); b.textContent = `${fmt(v, 0)} $`; b.className = v < 0 ? "neg" : "pos"; }
-      hum.textContent = humeurDe(val("energie"), val("moral"));
-    }
-
-    function ouvrirEvt() {
-      const ev = o.evt, e = ev.c.e || {};
-      const chip = (v, ico, suffixe = "") => (v ? `<span class="chip ${v > 0 ? "pos" : "neg"}">${v > 0 ? "+" : "−"}${fmt(Math.abs(v), 0)}${suffixe} ${ico}</span>` : "");
-      over.innerHTML = `<div class="sc-evt"><span class="sc-evt-ico">${ev.ico}</span><div>
-        <small>${JOURS_COURTS[j]} · imprévu</small><b>${esc(ev.t)}</b>
-        <p>Ton choix : <b>${esc(ev.c.t)}</b></p>
-        ${ev.c.issue ? `<p class="issue ${ev.c.issue.ok ? "ok" : "ko"}">🎲 ${esc(ev.c.issue.m)}</p>` : ""}
-        <div class="chips">${chip(e.energie, "⚡")}${chip(e.moral, "🙂")}${chip(e.argent, "💵", " $")}${chip(e.prep, "📚")}${e.travail ? `<span class="chip neu">${e.travail > 0 ? "+" : "−"}${Math.abs(e.travail)} h d'emploi 💼</span>` : ""}${e.temps ? `<span class="chip neu">${e.temps} h de ton temps ⏱️</span>` : ""}${e.etude ? `<span class="chip neu">${e.etude > 0 ? "+" : "−"}${Math.abs(e.etude)} h d'étude 📚</span>` : ""}${e.sport ? `<span class="chip neu">+${e.sport} h de sport ⚽</span>` : ""}${e.stageEte ? `<span class="chip pos">Stage d'été 🚀</span>` : ""}</div>
-        <small class="sc-continuer">Clique pour continuer</small></div></div>`;
-      over.classList.add("on");
-      bulle.textContent = ev.ico;
-      fx(ev.ico, x, "gros");
-      phase = "evt"; tPhase = 0; tOuvert = performance.now();
-    }
-    function ouvrirExam() {
-      const ep = o.epreuve, verdict = ep.n >= 85 ? "Excellent !" : ep.n >= 70 ? "Réussi" : ep.n >= 60 ? "De justesse" : "Échec 😬";
-      over.innerHTML = `<div class="copie"><span class="copie-ico">📝</span><b>${esc(ep.t)}</b><strong class="note">0 %</strong><span class="tampon ${ep.n >= 60 ? "ok" : "ko"}">${verdict}</span></div>`;
-      over.classList.add("on");
-      bulle.textContent = "📝";
-      phase = "exam"; tPhase = 0; tOuvert = performance.now();
-    }
-    function fermer() { over.classList.remove("on"); phase = "jour"; }
-
-    // Ce que fait le personnage quand il n'a rien à l'horaire, selon l'endroit où il se trouve.
-    function attente(px) {
-      const ici = LIEUX.reduce((a, l) => (Math.abs(l.x - px) < Math.abs(a.x - px) ? l : a));
-      if (ici.k === "campus") return h >= 11.5 && h < 13.5 ? "🥪" : "💬";
-      if (ici.k === "travail") return "⏳";
-      if (ici.k === "sorties") return "☕";
-      if (ici.k === "sport") return "💧";
-      return h < 8.5 ? "🥣" : h >= 17.5 && h < 19.5 ? "🍝" : j > 4 ? "🎮" : ["📺", "📱", "🧹"][Math.floor(h) % 3];
-    }
-    function vehicule(ico, sens) {
-      const el = document.createElement("span");
-      el.className = "vehicule"; el.textContent = ico;
-      el.style.transform = sens > 0 ? "scaleX(-1)" : "";
-      scene.appendChild(el);
-      vehicules.push({ el, x: sens > 0 ? -12 : 112, v: sens * (ico === "🚌" ? 32 : 48) });
-    }
-
-    function image(now) {
-      if (arrete) return;
-      const reel = Math.min(0.25, (now - last) / 1000);
-      last = now;
-      raf = requestAnimationFrame(image);
-      if (pause) return;
-      const dt = reel * vit;
-      tAnim += dt;
-
-      // Écrans d'imprévu et d'examen : l'horloge s'arrête.
-      if (phase === "evt") { tPhase = (now - tOuvert) / 1000; if (tPhase > 3.6) fermer(); return; }
-      if (phase === "exam") {
-        tPhase = (now - tOuvert) / 1000;
-        const k = Math.min(1, tPhase / 1);
-        over.querySelector(".note").textContent = Math.round(o.epreuve.n * k) + " %";
-        if (k >= 1 && !over.querySelector(".tampon.on")) {
-          over.querySelector(".tampon").classList.add("on");
-          if (o.epreuve.n >= 80) for (let i = 0; i < 6; i++) setTimeout(() => !arrete && fx(hasard(["⭐", "🌟", "✨"]), 30 + Math.random() * 40, "gros"), i * 90);
-        }
-        if (tPhase > 2.6) fermer();
-        return;
-      }
-
-      const b = phase === "jour" ? blocA(h) : null;
-      const nb = phase === "jour" && !b ? bientot() : null;
-      const diner = phase === "jour" && !b && j < 5 && h >= 11.5 && h < 13.5 && Math.abs(x - LIEU_X.campus) < 1;
-      let cible = LIEU_X.maison;
-      if (phase === "jour") cible = b ? LIEU_X[lieuDe(b)] : nb ? LIEU_X[lieuDe(nb)] : diner ? x : LIEU_X.maison;
-      const d = cible - x, marche = Math.abs(d) > 0.2 && phase !== "nuit";
-      if (marche) { x += Math.sign(d) * Math.min(Math.abs(d), 75 * dt); dir = Math.sign(d); }
-
-      let hAff = h;
-      if (phase === "jour") {
-        // L'horloge s'arrête pendant les trajets et ne saute jamais un bloc de l'horaire.
-        const bornes = blocs.filter((x) => x.j === j).flatMap((x) => [x.h - 2.5, x.h, x.h + x.n]).filter((t) => t > h + 1e-6);
-        const borne = bornes.length ? Math.min(...bornes) : 23;
-        h = Math.min(h + (marche ? 0 : b ? 7 : 20) * dt, borne, 23);
-        if (!evtFait && j === evtQuand[0] && h >= evtQuand[1]) { evtFait = true; ouvrirEvt(); }
-        else if (!examFait && j === 3 && h >= 10) { examFait = true; ouvrirExam(); }
-        if (h >= 23) { h = 23; phase = "rentre"; }
-        hAff = h;
-      } else if (phase === "rentre") {
-        if (!marche) { phase = "nuit"; tPhase = 0; av.classList.add("dort"); }
-      } else if (phase === "nuit") {
-        tPhase += dt;
-        hAff = 23 + 8 * Math.min(1, tPhase / 0.55);
-        if (tPhase - tFx > 0.16) { tFx = tPhase; fx("💤", LIEU_X.maison + 1, "zz"); }
-        if (tPhase >= 0.55) {
-          j++; h = 7; hAff = 7; tFx = 0;
-          av.classList.remove("dort");
-          if (j >= 7) { jauges(1); terminer(); return; }
-          phase = "jour";
-          if (p.sommeil < 7) fx("🥱", x, "gros");
-        }
-      }
-
-      // Personnage.
-      av.style.left = x + "%";
-      let bob = Math.sin(tAnim * 3) * 1.5, rot = 0;
-      if (marche) { bob = Math.abs(Math.sin(tAnim * 16)) * 5; rot = Math.sin(tAnim * 16) * 6; }
-      else if (b && b.type === "sport") bob = Math.abs(Math.sin(tAnim * 9)) * 16;
-      else if (b && b.type === "sorties") { rot = Math.sin(tAnim * 10) * 14; bob = Math.abs(Math.sin(tAnim * 10)) * 4; }
-      perso.style.transform = `translateY(${-bob}px) rotate(${rot}deg) scaleX(${dir < 0 ? -1 : 1})`;
-      const dest = LIEUX.find((l) => l.x === cible);
-      const ico = phase === "nuit" || phase === "rentre" && !marche ? "💤" : marche ? (dest.k === "campus" ? (p.niveau === "uni" ? "🏛️" : "🏫") : dest.ico)
-        : b ? ACT_ICO[b.type] : attente(x);
-      if (bulle.textContent !== ico) bulle.textContent = ico;
-      if (b && !marche && tAnim - tFx > 0.5) { tFx = tAnim; fx(hasard(PARTICULES[b.type] || ["✨"]), x + (Math.random() * 6 - 3)); }
-
-      // Véhicules : autobus matin et soir, quelques autos.
-      const cle = j + (h < 12 ? "m" : "s");
-      if (phase === "jour" && ((h > 7.6 && h < 8.6) || (h > 16.8 && h < 17.8)) && !bus.has(cle)) { bus.add(cle); vehicule("🚌", Math.random() < 0.5 ? 1 : -1); }
-      if (phase === "jour" && Math.random() < dt * 0.25) vehicule(hasard(["🚗", "🚙", "🚕", "🚲"]), Math.random() < 0.5 ? 1 : -1);
-      for (let i = vehicules.length - 1; i >= 0; i--) {
-        const v = vehicules[i];
-        v.x += v.v * dt;
-        v.el.style.left = v.x + "%";
-        if (v.x < -15 || v.x > 115) { v.el.remove(); vehicules.splice(i, 1); }
-      }
-
-      // Ciel, astres, horloge, bandeau des jours et jauges.
-      ciel.style.background = cielDe(hAff);
-      scene.style.setProperty("--nuit", nuitDe(hAff).toFixed(3));
-      const as = astres(hAff);
-      soleil.style.cssText = styleAstre(as.soleil);
-      lune.style.cssText = styleAstre(as.lune);
-      const hh = Math.floor(hAff) % 24, mm = Math.floor(((hAff % 1) * 60) / 15) * 15;
-      const dj = dateDe(p, w, Math.min(j, 6));
-      const t = `Semaine ${w} · ${JOURS_COURTS[Math.min(j, 6)]} ${dj.getDate()} ${MOIS[dj.getMonth()]} · ${hh}:${String(mm).padStart(2, "0")}`;
-      if (t !== hudTxt) { hudTxt = t; hud.textContent = t; }
-      const pos = (j + (Math.min(hAff, 23) - 7) / 16) / 7;
-      tete.style.left = pos * 100 + "%";
-      strip.querySelectorAll(".js-jour").forEach((c, i) => { c.classList.toggle("fait", i < j); c.classList.toggle("en-cours", i === j); });
-      jauges(clamp(pos, 0, 1));
-    }
-    raf = requestAnimationFrame(image);
-    return terminer;
+  function sceneHtml(s, p) {
+    const fin = s.fini, w = fin ? V.semaines : s.semaine + 1;
+    const d = dateDe(p, w, 0), sa = saison(d), me = meteo(w, sa);
+    const hud = fin ? "🎓 Session terminée !" : `Semaine ${w} · Lun. ${d.getDate()} ${["janv.", "févr.", "mars", "avr.", "mai", "juin", "juil.", "août", "sept.", "oct.", "nov.", "déc."][d.getMonth()]} · 7:00`;
+    return VIESCENE.html({ niveau: p.niveau, saison: sa, meteo: me, hud, blocs: fin ? [] : blocsDe(p, w) });
   }
 
   /* Petits effets après une semaine : jauges qui glissent, chiffres qui défilent. */
@@ -656,6 +403,33 @@
     box.innerHTML = Array.from({ length: 90 }, (_, i) => `<i style="left:${Math.random() * 100}%;background:${couleurs[i % couleurs.length]};animation-delay:${(Math.random() * 0.8).toFixed(2)}s;animation-duration:${(2.2 + Math.random() * 1.6).toFixed(2)}s;transform:rotate(${Math.round(Math.random() * 360)}deg)"></i>`).join("");
     vue.appendChild(box);
     setTimeout(() => box.remove(), 4500);
+  }
+
+  /* Choix de l'apparence du personnage, avec aperçu. */
+  function lookHtml(look) {
+    const A = VIEART;
+    const pastilles = (cle, liste) => liste.map((c, i) => `<button type="button" class="pastille ${look[cle] === i ? "on" : ""}" data-look="${cle}:${i}" style="background:${c}" aria-label="${cle} ${i + 1}"></button>`).join("");
+    return `<div class="look">
+      <svg class="look-apercu" viewBox="-60 -165 120 170" aria-hidden="true"><ellipse cx="0" cy="0" rx="34" ry="6" fill="rgba(0,0,0,.12)"/><g id="look-perso" transform="scale(1.05)">${A.perso(look)}</g></svg>
+      <div class="look-choix">
+        <div><span class="small muted">Peau</span><div class="look-rang">${pastilles("peau", A.PEAUX)}</div></div>
+        <div><span class="small muted">Coiffure</span><div class="look-rang">${Object.entries(A.COIFFURES).map(([k, n]) => `<button type="button" class="chip-btn ${look.coiffure === k ? "on" : ""}" data-look="coiffure:${k}">${n}</button>`).join("")}</div></div>
+        <div><span class="small muted">Cheveux</span><div class="look-rang">${pastilles("teinte", A.TEINTES)}</div></div>
+        <div><span class="small muted">Chandail</span><div class="look-rang">${pastilles("chandail", A.CHANDAILS)}</div></div>
+      </div></div>`;
+  }
+
+  /* Tes histoires et tes relations, dans le bilan de fin de session. */
+  function histoiresHtml(s) {
+    const H = CE.HISTOIRES;
+    const titres = Object.fromEntries(H.etapes.filter((e) => e.titre).map((e) => [e.arc, e.titre]));
+    const fins = Object.entries(s.fins || {});
+    const rel = Object.entries(s.rel || {}).filter(([k]) => H.pnj[k] && H.pnj[k].look);
+    if (!fins.length && !rel.length) return "";
+    return `<div class="panel histoires"><h3 class="h4">📖 Tes histoires</h3>
+      ${fins.length ? `<ul class="fins">${fins.map(([arc, t]) => `<li><b>${esc(titres[arc] || arc)}</b> ${esc(t)}</li>`).join("")}</ul>` : `<p class="small muted">Tes histoires ne sont pas terminées : refais une session pour découvrir leurs fins.</p>`}
+      ${rel.length ? `<h4 class="h4">Tes relations</h4><div class="relations">${rel.map(([k, v]) => `<div class="relation"><span>${esc(H.pnj[k].nom)} <small class="muted">${esc(H.pnj[k].role)}</small></span><div class="barre"><i class="${v < 35 ? "ko" : v < 60 ? "mid" : "ok"}" style="width:${v}%"></i></div><b>${Math.round(v)}</b></div>`).join("")}</div>` : ""}
+    </div>`;
   }
 
   function trophees(s, p) {
@@ -700,13 +474,13 @@
       <div class="focus-choix">${Object.entries(V.focus).map(([c, f]) => `<button type="button" class="focus-btn ${c === k ? "on" : ""}" data-focus="${c}" aria-pressed="${c === k}"><span>${f.ico}</span>${esc(f.nom)}</button>`).join("")}</div></div>`;
   }
 
-  function simulationHtml(s, p, avatar, transition) {
+  function simulationHtml(s, p, look, transition) {
     if (!s) {
       return `<div class="panel sim-debut">
         <h2 class="h3">Vis ta première session, semaine par semaine</h2>
-        <p>Pendant ${V.semaines} semaines, ton personnage vit ta vraie semaine : cours, étude, emploi, sport, sorties, dodo. Des imprévus arrivent (grippe, party, quart de travail de plus, bourse…) et tu choisis quoi faire. Tes choix font bouger ton énergie, ton moral, ta préparation et ton argent, jusqu'aux examens de mi-session (semaine ${V.examens[0]}) et de fin de session.</p>
-        <p><b>Choisis ton personnage</b></p>
-        <div class="avatars">${AVATARS.map((a) => `<button type="button" class="avatar-choix ${a === avatar ? "on" : ""}" data-avatar="${a}" aria-label="Personnage ${a}">${a}</button>`).join("")}</div>
+        <p>Pendant ${V.semaines} semaines, ton personnage vit ta vraie semaine : il se lève, prend la rue jusqu'au campus, suit ses cours, étudie, travaille, voit ses amis et rentre dormir. En chemin, il croise Maya, Félix, son prof, son patron… Des imprévus et des histoires en plusieurs épisodes arrivent, et c'est toi qui réponds. Des mini-jeux t'attendent aussi : révision avant les examens, rush au travail, dîner avec un budget. Tes choix font bouger ton énergie, ton moral, ta préparation et ton argent, jusqu'aux examens de mi-session (semaine ${V.examens[0]}) et de fin de session.</p>
+        <p><b>Crée ton personnage</b></p>
+        ${lookHtml(look)}
         <p class="small muted">Tes réglages ci-dessus servent de point de départ ; tu peux les changer entre deux semaines.</p>
         <button class="btn" data-act="demarrer">🎮 Commencer la session</button>
       </div>`;
@@ -718,30 +492,33 @@
     const ev = s.evt ? evtDef(s.evt) : null;
     const b = bilan(p);
     const a = transition && transition.avant;
+    const anim = animOn();
     const graph = s.hist.length > 1 ? `<details class="panel"><summary><b>Courbes de la session</b></summary><svg class="courbes" viewBox="0 0 300 100" role="img" aria-label="Évolution de l'énergie, du moral et de la préparation">
         ${[25, 50, 75].map((v) => `<line x1="10" x2="290" y1="${90 - v * 0.8}" y2="${90 - v * 0.8}" class="grille"/>`).join("")}
         ${courbe(s.hist, "energie", "var(--ok)")}${courbe(s.hist, "moral", "var(--brand-2)")}${courbe(s.hist, "prep", "var(--brand)")}
       </svg><div class="legende"><span><i style="background:var(--ok)"></i>Énergie</span><span><i style="background:var(--brand-2)"></i>Moral</span><span><i style="background:var(--brand)"></i>Préparation</span></div></details>` : "";
     const w = s.semaine + 1;
+    const toggle = `<label class="anim-toggle"><input type="checkbox" data-anim ${anim ? "checked" : ""}> 🎬 Animations</label>`;
     return `
-      ${s.fini ? rapport(s, p) + trophees(s, p) : `
+      ${s.fini ? rapport(s, p) + histoiresHtml(s) + trophees(s, p) : `
       <div class="panel sim-tete">
         <div><span class="muted small">${esc(profil(p).nom)}</span><h2 class="h3">Semaine ${w} sur ${V.semaines}${w === V.relache ? " · 🏖️ relâche" : V.examens.includes(w) ? " · 📝 examens" : ""}</h2></div>
         <div class="progress"><i style="width:${(s.semaine / V.semaines) * 100}%"></i></div>
       </div>`}
-      ${sceneHtml(s, p, avatar)}
+      ${sceneHtml(s, p)}
       ${jauges(s, a)}
-      ${!s.fini && ev ? `<div class="panel evt ${transition ? "pop" : ""}"><span class="evt-ico" aria-hidden="true">${EVT_ICO[s.evt] || ev.ico || "⚠️"}</span><div><b>${esc(ev.t)}</b>
-        <div class="row-actions">${ev.choix.map((c, i) => `<button class="btn ${s.choix === i ? "" : "ghost"} small" data-choix="${i}">${esc(c.t)}</button>`).join("")}</div></div></div>` : ""}
+      ${!s.fini && ev && !anim ? `<div class="panel evt ${transition ? "pop" : ""}"><span class="evt-ico" aria-hidden="true">${ev.ico || "⚠️"}</span><div><b>${esc(ev.t)}</b>
+        <div class="row-actions">${ev.choix.map((c, i) => `<button class="btn ${s.choix === i ? "" : "ghost"} small" data-choix="${i}">${c.risque ? "🎲 " : ""}${esc(c.t)}</button>`).join("")}</div></div></div>` : ""}
+      ${!s.fini && ev && anim ? `<p class="small muted sim-indice">💬 Quelqu'un voudra te parler cette semaine : tu choisiras quoi répondre pendant l'animation.</p>` : ""}
       ${!s.fini ? focusHtml(s) : ""}
       ${!s.fini ? `
       ${b.libre < 0 ? `<p class="badge warn">Ta semaine dépasse 168 heures de ${fmt(-b.libre, 1)} h : tu vas manquer de sommeil.</p>` : ""}
       <div class="row-actions sim-actions">
-        <button class="btn" data-act="semaine" ${ev && s.choix == null ? "disabled title=\"Choisis d'abord quoi faire\"" : ""}>▶ Vivre la semaine ${w}</button>
+        <button class="btn" data-act="semaine" ${ev && s.choix == null && !anim ? "disabled title=\"Choisis d'abord quoi faire\"" : ""}>▶ Vivre la semaine ${w}</button>
         <button class="btn ghost" data-act="auto">⏩ Simuler jusqu'à la fin</button>
         <button class="btn ghost" data-act="demarrer">↺ Recommencer</button>
-        <label class="anim-toggle"><input type="checkbox" data-anim ${animOn() ? "checked" : ""}> 🎬 Animations</label>
-      </div>` : `<div class="row-actions"><button class="btn" data-act="demarrer">↺ Refaire une session</button><label class="anim-toggle"><input type="checkbox" data-anim ${animOn() ? "checked" : ""}> 🎬 Animations</label></div>`}
+        ${toggle}
+      </div>` : `<div class="row-actions"><button class="btn" data-act="demarrer">↺ Refaire une session</button>${toggle}</div>`}
       ${graph}
       ${s.journal.length ? `<h3 class="h4">Journal</h3><ol class="journal">${s.journal.map((j, i) => `<li class="${i === 0 && transition ? "neuf" : ""}"><span class="tl-date">Semaine ${j.w}</span>${j.lignes.map((l) => `<p class="small">${l}</p>`).join("")}</li>`).join("")}</ol>` : ""}`;
   }
@@ -754,8 +531,9 @@
     }
     let onglet = params.get("vue") === "simulation" ? "simulation" : (params.get("vue") === "horaire" ? "horaire" : store.get("vie:onglet", "horaire"));
     let s = store.get("vie:sim", null);
-    let avatar = store.get("vie:avatar", AVATARS[0]);
-    let stopAnim = null;
+    if (s) { s.arcs = s.arcs || {}; s.rel = s.rel || {}; s.fins = s.fins || {}; s.suites = s.suites || []; }
+    let look = lireLook();
+    let stopAnim = null, stopRepos = () => {};
     const villes = Object.keys(CE.LOYERS).filter((v) => v !== "_region");
     const sauver = () => { store.set("vie:params", p); store.set("vie:sim", s); store.set("vie:onglet", onglet); };
 
@@ -806,13 +584,78 @@
         · Revenus d'emploi ≈ ${fmt(p.travail * CE.SALAIRE_MIN * 0.87, 0)} $ net par semaine · Dépenses ≈ ${fmt(depensesSemaine(p, p.sorties), 0)} $ par semaine</p>`;
       const vue = app.querySelector("#vue");
       if (stopAnim && !transition) { const f = stopAnim; stopAnim = null; f(); return; }
-      vue.innerHTML = onglet === "horaire" ? horaireHtml(p) : simulationHtml(s, p, avatar, transition);
+      stopRepos();
+      vue.innerHTML = onglet === "horaire" ? horaireHtml(p) : simulationHtml(s, p, look, transition);
       vue.classList.toggle("jeu-anim", animOn());
+      if (onglet === "simulation" && s && s.profil === p.profil && vue.querySelector("#scene")) {
+        stopRepos = VIESCENE.repos(vue, { look, niveau: p.niveau, fini: s.fini, humeur: humeurDe(s), statique: !animOn() });
+      }
       if (transition && onglet === "simulation") {
         effets(vue);
         if (s && s.fini && !transition.avant.fini && moyenneSession(s) >= 75) confettis(vue);
       }
       sauver();
+    }
+
+    /* Résultat d'un mini-jeu : appliqué à la semaine qui vient d'être calculée. */
+    function appliquerJeu(type, res, w) {
+      const h = s.hist[s.hist.length - 1], jr = s.journal[0];
+      let msg = "", ligne = "";
+      const majNote = (re, n) => { const i = jr.lignes.findIndex((l) => re.test(l)); if (i >= 0) jr.lignes[i] = jr.lignes[i].replace(/<b>\d+ %<\/b>/, `<b>${n} %</b>`); };
+      if (type === "revision") {
+        const n = Number(res) || 0;
+        if (w === V.examens[0] && s.notes.mi != null) { s.notes.mi = Math.min(100, s.notes.mi + n); majNote(/mi-session/, s.notes.mi); }
+        else if (w === V.examens[1] && s.notes.fin != null) { s.notes.fin = Math.min(100, s.notes.fin + n); majNote(/finaux/, s.notes.fin); }
+        else if (s.quiz.length) { const q = s.quiz.length - 1; s.quiz[q] = Math.min(100, s.quiz[q] + n); majNote(/quiz/, s.quiz[q]); }
+        ligne = `📚 Révision express : ${n} bonne${n > 1 ? "s" : ""} réponse${n > 1 ? "s" : ""} sur 5, +${n} point${n > 1 ? "s" : ""} à l'évaluation.`;
+        msg = `+${n} 📚`;
+      } else if (type === "rush") {
+        const n = Math.min(40, Number(res) || 0);
+        s.argent += n * 3;
+        s.moral = clamp(s.moral + Math.min(6, n * 0.4), 0, 100);
+        s.rel.patron = clamp((s.rel.patron ?? 50) + (n >= 10 ? 6 : n >= 6 ? 3 : -2), 0, 100);
+        ligne = `🏪 Rush au travail : ${n} clients servis, ${n * 3} $ de pourboires.`;
+        msg = `+${n * 3} $`;
+      } else if (type === "diner" && res) {
+        s.energie = clamp(s.energie + res.energie, 0, 100);
+        s.moral = clamp(s.moral + res.moral, 0, 100);
+        s.argent -= res.prix;
+        ligne = `🍽️ Dîner : ${esc(res.noms.join(", "))} (${res.prix} $).`;
+        msg = res.prix ? `−${res.prix} $` : "😋";
+      }
+      if (h) Object.assign(h, { energie: Math.round(s.energie), moral: Math.round(s.moral), argent: s.argent });
+      if (ligne && jr) jr.lignes.push(ligne);
+      sauver();
+      return msg;
+    }
+
+    function vivreAnime(vue, avant) {
+      const w = s.semaine + 1, evId = s.evt, ev = evId ? evtDef(evId) : null;
+      const quiz = !!(ev && ev.quiz), examen = V.examens.includes(w) || quiz;
+      const fe = (V.focus[s.focus] || V.focus.equilibre).e || {};
+      // Avant le dialogue, l'horaire montré tient compte de la priorité de la semaine.
+      const pPre = Object.assign({}, p, { etude: Math.max(0, etude(p) + (fe.etude || 0)), travail: Math.max(0, p.travail + (fe.travail || 0)),
+        sport: Math.max(0, p.sport + s.sportFixe + (fe.sport || 0)), sorties: Math.max(0, p.sorties + (fe.sorties || 0)) });
+      const titre = w === V.examens[0] ? "Examens de mi-session" : w === V.examens[1] ? "Examens finaux" : "Quiz surprise";
+      stopRepos();
+      stopAnim = VIESCENE.jouer(vue, {
+        look, niveau: p.niveau, profil: p.profil, w, date: (j) => dateDe(p, w, j),
+        vitesse: store.get("vie:vitesse", 2), vitesseChoisie: (v) => store.set("vie:vitesse", v),
+        blocs: blocsDe(pPre, w), pnj: pnjDe(p, look), humeur: humeurDe(s),
+        dialogue: ev ? dialogueDe(evId, ev) : null,
+        examen, revision: examen, diner: !examen && w !== V.relache && Math.random() < 0.4, examenTitre: `Révision : ${titre.toLowerCase()}`,
+        resoudre: (k) => {
+          if (k != null) s.choix = k;
+          const pSem = vivreSemaine(s, p);
+          const jr = s.journal[0], ch = ev ? ev.choix[jr.choix] : null;
+          return { blocs: blocsDe(pSem, w), issue: jr.issue, eff: jr.eff, jeu: ch && ch.jeu };
+        },
+        humeurApres: () => humeurDe(s),
+        epreuve: () => (w === V.examens[0] ? { t: titre, n: s.notes.mi } : w === V.examens[1] ? { t: titre, n: s.notes.fin }
+          : quiz && s.quiz.length ? { t: titre, n: s.quiz[s.quiz.length - 1] } : null),
+        appliquerJeu: (type, res) => appliquerJeu(type, res, w),
+        onFin: () => { stopAnim = null; maj({ avant }); },
+      });
     }
 
     function brancher() {
@@ -833,8 +676,12 @@
       app.querySelector("#vue").onclick = (e) => {
         const vue = app.querySelector("#vue");
         if (stopAnim) return;
-        const av = e.target.closest("[data-avatar]");
-        if (av) { avatar = av.dataset.avatar; store.set("vie:avatar", avatar); maj(); return; }
+        const lk = e.target.closest("[data-look]");
+        if (lk) {
+          const [cle, v] = lk.dataset.look.split(":");
+          look[cle] = cle === "coiffure" ? v : Number(v);
+          store.set("vie:look", look); maj(); return;
+        }
         const fo = e.target.closest("[data-focus]");
         if (fo && s) { s.focus = fo.dataset.focus; maj(); return; }
         const c = e.target.closest("[data-choix]");
@@ -851,20 +698,12 @@
         }
         if (a.dataset.act === "semaine" && s && !s.fini) {
           const avant = instantane();
-          const quiz = s.evt && evtDef(s.evt).quiz;
-          const pSem = vivreSemaine(s, p);
-          const w = s.semaine;
-          const epreuve = w === V.examens[0] ? { t: "Examens de mi-session", n: s.notes.mi }
-            : w === V.examens[1] ? { t: "Examens finaux", n: s.notes.fin }
-            : quiz ? { t: "Quiz surprise", n: s.quiz[s.quiz.length - 1] } : null;
-          vue.querySelectorAll(".sim-actions button, .evt button").forEach((x) => (x.disabled = true));
+          if (!animOn() || !vue.querySelector("#scene")) { vivreSemaine(s, p); maj({ avant }); return; }
+          vue.querySelectorAll(".sim-actions button, .focus button").forEach((x) => (x.disabled = true));
           const scene = vue.querySelector("#scene");
-          if (scene) { const r = scene.getBoundingClientRect(); if (r.top < 80 || r.bottom > innerHeight) window.scrollBy({ top: r.top - 90, behavior: "smooth" }); }
-          const jr = s.journal[0], evd = jr.evt ? evtDef(jr.evt) : null;
-          const ch = evd ? evd.choix[jr.choix] || evd.choix[0] : null;
-          const evt = evd ? { id: jr.evt, ico: EVT_ICO[jr.evt] || evd.ico || "⚠️", t: evd.t, c: { t: ch.t, e: jr.eff || ch.e, issue: jr.issue } } : null;
-          avant.live = animOn();
-          stopAnim = animerSemaine(vue, { s, p: pSem, w, avant, epreuve, evt, vitesse: store.get("vie:vitesse", 2), fini: () => { stopAnim = null; maj({ avant }); } });
+          const r = scene.getBoundingClientRect();
+          if (r.top < 80 || r.bottom > innerHeight) window.scrollBy({ top: r.top - 90, behavior: "smooth" });
+          vivreAnime(vue, avant);
         }
       };
     }
@@ -872,5 +711,5 @@
     rendre();
   }
 
-  window.VIE = { vie, _construireHoraire: construireHoraire, _bilan: bilan };
+  window.VIE = { vie, _construireHoraire: construireHoraire, _bilan: bilan, _vivreSemaine: vivreSemaine, _nouvelleSim: nouvelleSim, _tirerEvenement: tirerEvenement };
 })();
