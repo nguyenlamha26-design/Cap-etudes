@@ -8,8 +8,8 @@
  */
 
 CE.DONNEES_MAJ = {
-  verifie: "2026-11-25",           // dernière vérification des fiches (AAAA-MM-JJ)
-  prochaine: "2027-01-15",         // prochaine vérification prévue
+  verifie: "2026-11-30",           // dernière vérification des fiches (AAAA-MM-JJ)
+  prochaine: "2026-12-07",         // prochaine vérification prévue
   sources: [
     { t: "Tableau synthèse des bourses universitaires 2025-2026 (Cégep Édouard-Montpetit)", u: "https://mareussite.cegepmontpetit.ca/wp-content/uploads/sites/179/2024/12/Bourses-automne-25-26.docx" },
     { t: "Bourses 2026 (Cégep régional de Lanaudière)", u: "https://360.cegep-lanaudiere.qc.ca/wp-content/uploads/2026/05/8-Bourses-2026.pdf" },
@@ -101,8 +101,11 @@ CE.BOURSES_UNI = {
       echeance: "Voir le programme", lien: "https://www.polymtl.ca/programmes/programmes/bc-mines" },
   ],
   hec: [
-    { nom: "Bourses d'admission au BAA (automatiques)", montant: "3 000 $ (cote R 32 à 33,999) · 4 500 $ (34 à 35,999) · 6 000 $ (36 et plus)", mode: "auto", annee: 2025,
-      conditions: "Candidats en voie d'obtenir leur DEC avec une cote R de 32 et plus au moment de la demande. Versée en deux fois.",
+    { nom: "Bourse d'admission au BAA (automatique)", montant: "3 000 $ (montant unique à compter de l'automne 2027)", mode: "auto", annee: 2027,
+      conditions: "Cégépiens du Québec qui ont obtenu ou sont en voie d'obtenir leur DEC avec une cote R de 32 et plus au moment de la demande d'admission. Inscription à temps plein ; versée en deux fois. (Avant l'automne 2027 : 3 000 $, 4 500 $ ou 6 000 $ selon la cote R.)",
+      echeance: "Aucun formulaire", lien: "https://www.hec.ca/programmes/baccalaureats/baa/bourses/index.html" },
+    { nom: "Bourse d'installation au BAA (nouvelle)", montant: "1 000 $", mode: "auto", annee: 2027,
+      conditions: "À compter de l'automne 2027 : cégépiens dont le collège est situé à 100 km ou plus de HEC Montréal, en voie d'obtenir leur DEC avec une cote R de 27,5 et plus au moment de la demande d'admission.",
       echeance: "Aucun formulaire", lien: "https://www.hec.ca/programmes/baccalaureats/baa/bourses/index.html" },
     { nom: "Bourses de la Fondation HEC Montréal", montant: "Variable", mode: "demande", annee: 2025,
       conditions: "Répertoire des bourses offertes aux étudiants de l'École.",
@@ -142,8 +145,8 @@ CE.BOURSES_UNI = {
   ],
   uqo: [
     { nom: "Bourses d'excellence à l'admission au baccalauréat", montant: "2 000 $ par année, renouvelable (6 000 $ à 8 000 $ au total ; 4 000 $ en sciences infirmières DEC-BAC)", mode: "auto", annee: 2025,
-      conditions: "Première admission à l'UQO sur la base d'un DEC avec une cote R de 31 ou plus, à temps complet à l'automne.",
-      echeance: "Aucune demande", lien: "https://uqo.ca/etudiants/bourses-detudes" },
+      conditions: "Première admission à l'UQO sur la base d'un DEC avec une cote R de 31 ou plus, à temps complet à l'automne ; demande d'admission au plus tard le 1er mars. Renouvelable si les critères sont respectés.",
+      echeance: "Aucune demande (admission avant le 1er mars)", lien: "https://uqo.ca/etudiants/bourses-detudes" },
     { nom: "Bourses de la Fondation de l'UQO", montant: "Variable", mode: "demande", annee: 2025,
       conditions: "Liste des bourses de la Fondation.", echeance: "Selon la bourse", lien: "https://uqo.ca/fondation/liste-bourses" },
   ],
