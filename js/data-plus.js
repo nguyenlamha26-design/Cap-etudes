@@ -23,7 +23,7 @@ CE.UNI_PLUS = {
     echanges: "Plus de 400 ententes d'échange dans une cinquantaine de pays (programme « Études à l'étranger »).",
   },
   mcgill: {
-    dateLimite: "1er mars pour les cégépiens (le 15 janvier si tu veux être évalué pour les bourses majeures).",
+    dateLimite: "1er mars pour les cégépiens (formulaire des bourses d'admission majeures : 7 mars).",
     lienAdmission: "https://www.mcgill.ca/undergraduate-admissions/apply/deadlines",
     residence: { lien: "https://www.mcgill.ca/students/housing/", reservation: "Place garantie en 1re année (moins de 22 ans, offre d'admission acceptée). Demande dès mars ; dépôt de 1 500 $ remboursable avant le 1er août (500 $ de frais)." },
     coop: "Stages surtout en génie (Internship Year in Engineering), agriculture et environnement (Macdonald).",
@@ -287,11 +287,11 @@ CE.CALENDRIER = {
   ],
   cegep: [
     { m: 9, j: 20, an: -1, fin: { m: 11, j: 30, an: -1 }, t: "Portes ouvertes des universités", d: "Plusieurs facultés tirent des bourses parmi les cégépiens présents (ex. sciences et génie à Laval)." },
-    { m: 11, j: 1, an: -1, fin: { m: 3, j: 15, an: 0 }, t: "Concours de bourses d'admission ouverts", d: "Leadership et engagement (Laval), bourses majeures (McGill), Loran et Schulich (fondations).", lien: "#/recherche?type=aide" },
-    { m: 1, j: 15, an: 0, t: "McGill : date limite pour les bourses d'admission majeures", d: "Fais ta demande d'admission et ton formulaire de bourse avant cette date.", lien: "https://mcgill.ca/studentaid/scholarships-aid/future-undergrads/entrance-scholarships/application-instructions" },
+    { m: 11, j: 1, an: -1, fin: { m: 3, j: 31, an: 0 }, t: "Concours de bourses d'admission ouverts", d: "Leadership et engagement (Laval), bourses majeures (McGill), Goldbloom (Bishop's, 31 mars), Loran et Schulich (fondations).", lien: "#/recherche?type=aide" },
     { m: 1, j: 15, an: 0, t: "UdeM : date limite pour la Faculté de musique", d: "Les auditions ont lieu en février et en mars." },
     { m: 3, j: 1, an: 0, t: "Date limite d'admission dans la plupart des universités", d: "UdeM, Laval (contingentés), Sherbrooke, UQAM, McGill, Concordia, Polytechnique, HEC, Bishop's… Vérifie la fiche de ton programme : certains ferment le 1er février.", important: true },
     { m: 3, j: 1, an: 0, t: "Réservation des résidences de l'UdeM, Polytechnique et HEC", d: "Inscris-toi même avant d'avoir ta réponse d'admission.", lien: "https://www.zumresidences.ca/fr/" },
+    { m: 3, j: 7, an: 0, t: "McGill : bourses d'admission majeures et bourse de leadership communautaire", d: "Pour les cégépiens : formulaire dans le portail d'admission (demande d'admission avant le 1er mars).", lien: "https://mcgill.ca/studentaid/scholarships-aid/future-undergrads/entrance-scholarships/application-instructions" },
     { m: 3, j: 15, an: 0, t: "Laval : bourse de leadership et d'engagement ; Concordia : résidences garanties", d: "Dates limites mi-mars." },
     { m: 4, j: 1, an: 0, t: "Réservation des résidences de l'Université de Sherbrooke", d: "Les places partent vite.", lien: "https://www.usherbrooke.ca/hebergement/" },
     { m: 5, j: 15, an: 0, t: "Réponses d'admission et choix final", d: "Accepte une seule offre ; les listes d'attente bougent jusqu'en juin." },

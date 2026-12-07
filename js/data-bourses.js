@@ -8,8 +8,8 @@
  */
 
 CE.DONNEES_MAJ = {
-  verifie: "2026-11-30",           // dernière vérification des fiches (AAAA-MM-JJ)
-  prochaine: "2026-12-07",         // prochaine vérification prévue
+  verifie: "2026-12-07",           // dernière vérification des fiches (AAAA-MM-JJ)
+  prochaine: "2026-12-14",       // prochaine vérification prévue
   sources: [
     { t: "Tableau synthèse des bourses universitaires 2025-2026 (Cégep Édouard-Montpetit)", u: "https://mareussite.cegepmontpetit.ca/wp-content/uploads/sites/179/2024/12/Bourses-automne-25-26.docx" },
     { t: "Bourses 2026 (Cégep régional de Lanaudière)", u: "https://360.cegep-lanaudiere.qc.ca/wp-content/uploads/2026/05/8-Bourses-2026.pdf" },
@@ -37,10 +37,13 @@ CE.BOURSES_UNI = {
   mcgill: [
     { nom: "Bourse d'admission d'un an", montant: "3 000 $", mode: "auto", annee: 2026,
       conditions: "Excellence scolaire ; tous les candidats au 1er cycle à temps plein sont évalués à partir de la demande d'admission.",
-      echeance: "Demande d'admission avant le 15 janvier", lien: "https://www.mcgill.ca/studentaid/node/111" },
-    { nom: "Bourses d'admission majeures (renouvelables)", montant: "3 000 $ à 12 000 $ par année", mode: "demande", annee: 2026,
-      conditions: "Excellence scolaire, leadership et engagement ; formulaire distinct dans Minerva. Renouvelables 3 ou 4 ans selon les résultats.",
-      echeance: "Généralement le 15 janvier", lien: "https://mcgill.ca/studentaid/scholarships-aid/future-undergrads/entrance-scholarships/application-instructions" },
+      echeance: "Aucune demande (demande d'admission avant le 1er mars)", lien: "https://www.mcgill.ca/studentaid/node/111" },
+    { nom: "Bourses d'admission majeures (renouvelables)", montant: "3 000 $, 5 000 $, 10 000 $ ou 12 000 $ par année", mode: "demande", annee: 2026,
+      conditions: "Excellence scolaire, leadership et engagement ; formulaire distinct dans le portail d'admission, peu après la demande d'admission, avec deux lettres de recommandation. Renouvelables 3 ou 4 ans selon les résultats ; 12 000 $ réservé aux citoyens canadiens et résidents permanents. Depuis l'automne 2026, les cégépiens admis en droit, en dentisterie (Dent-P) ou en médecine (Med-P) n'y sont plus admissibles.",
+      echeance: "7 mars pour les cégépiens (admission : 1er mars)", lien: "https://mcgill.ca/studentaid/scholarships-aid/future-undergrads/entrance-scholarships/application-instructions" },
+    { nom: "Bourse d'admission pour le leadership communautaire", montant: "5 000 $ (non renouvelable)", mode: "demande", annee: 2026,
+      conditions: "Nouveaux étudiants de 1er cycle issus du système scolaire québécois (cégep ou secondaire), citoyens canadiens, résidents permanents ou réfugiés. Récompense l'engagement hors des études ; aucune exigence scolaire. Priorité aux groupes sous-représentés. Dossier écrit puis entrevue ; n'attends pas ta réponse d'admission.",
+      echeance: "7 mars", lien: "https://www.mcgill.ca/studentaid/special-funding/community-leadership-entrance-award" },
     { nom: "Aide à l'admission selon les besoins", montant: "Variable", mode: "demande", annee: 2025,
       conditions: "Familles à revenu modeste ou moyen avec un besoin financier démontré.",
       echeance: "Voir le site de l'aide financière", lien: "https://www.mcgill.ca/studentaid/fr/bourses-aides-mcgill/futurs-etudiants/aide-financiere" },
@@ -66,8 +69,8 @@ CE.BOURSES_UNI = {
     { nom: "Bourses d'admission par faculté", montant: "Variable (échelle selon la cote R)", mode: "auto", annee: 2026,
       conditions: "Plusieurs facultés (gestion, éducation, droit, génie, lettres et sciences humaines, sciences, activité physique) offrent des bourses selon la cote R.",
       echeance: "Demande d'admission avant le 1er mars", lien: "https://www.usherbrooke.ca/admission/couts-et-aide-financiere/bourses-et-aide-financiere/bourses-admission-au-1er-cycle" },
-    { nom: "Bourse Richard-Crépeau (droit)", montant: "Variable", mode: "demande", annee: 2026,
-      conditions: "Admission au baccalauréat en droit ; excellence et engagement.",
+    { nom: "Bourse Richard-Crépeau (droit)", montant: "1 000 $ (deux bourses)", mode: "demande", annee: 2026,
+      conditions: "Admission au baccalauréat en droit : remise aux deux meilleures cotes de rendement au collégial de la liste d'excellence.",
       echeance: "Voir les critères", lien: "https://www.usherbrooke.ca/admission/couts-et-aide-financiere/bourses-et-aide-financiere/bourses-admission-au-1er-cycle/criteres-admissibilite" },
     { nom: "Répertoire des bourses de l'UdeS", montant: "Variable", mode: "demande", annee: 2026,
       conditions: "Cinq moteurs de recherche selon ton profil (admission, excellence, implication, besoin).",
@@ -139,6 +142,12 @@ CE.BOURSES_UNI = {
     { nom: "Bourses d'accueil additionnelles (programmes ciblés)", montant: "1 000 $", mode: "auto", annee: 2025,
       conditions: "Cote R de 27 et plus en chimie de l'environnement, développement des sociétés et territoires, génie, géographie, histoire, informatique, lettres et création littéraire.",
       echeance: "Aucune demande", lien: "https://www.uqar.ca/services/services-a-l-etudiant/bourses" },
+    { nom: "Bourses d'études TELUS-UQAR", montant: "2 500 $", mode: "demande", annee: 2026,
+      conditions: "Nouveaux diplômés d'un DEC préuniversitaire ou technique d'un cégep de la Côte-Nord, de la Gaspésie–Îles-de-la-Madeleine, du Bas-Saint-Laurent ou de Chaudière-Appalaches. Détails dans l'outil des bourses de l'UQAR.",
+      echeance: "Voir l'outil des bourses", lien: "https://www.uqar.ca/services/services-a-l-etudiant/bourses" },
+    { nom: "Bourses d'accueil, volet sportif ou socioculturel et communautaire", montant: "1 000 $, renouvelable jusqu'à 4 000 $", mode: "demande", annee: 2026,
+      conditions: "Étudiants qui se sont démarqués par leur engagement et leur performance au collégial ; inscription à temps complet et participation active dans leur domaine.",
+      echeance: "Voir l'outil des bourses", lien: "https://www.uqar.ca/services/services-a-l-etudiant/bourses" },
     { nom: "Bourses d'accueil Femmes en génie et bourses de la Fondation", montant: "Variable", mode: "demande", annee: 2025,
       conditions: "Voir le moteur de recherche des bourses de l'UQAR.",
       echeance: "Selon la bourse", lien: "https://www.uqar.ca/services/services-a-l-etudiant/bourses" },
@@ -162,15 +171,15 @@ CE.BOURSES_UNI = {
       echeance: "Voir le site", lien: "https://www.uqat.ca/bourses/perseverance/" },
   ],
   bishops: [
-    { nom: "Bourses d'excellence Michael Goldbloom (Chancellor's)", montant: "10 000 $ par année, renouvelable", mode: "demande", annee: 2025,
-      conditions: "Dossier scolaire remarquable et valeurs de Bishop's (engagement, leadership).",
-      echeance: "1er mars", lien: "https://www.ubishops.ca/fr/futurs-etudiants/questions-financieres/concours-de-bourses-prix-et-autres-bourses/" },
-    { nom: "Concours de bourses d'admission", montant: "500 $ à 20 000 $ (certaines renouvelables)", mode: "auto", annee: 2025,
-      conditions: "Évaluation automatique si la demande d'admission est faite avant le 1er mars et les documents fournis avant le 15 mars.",
-      echeance: "1er mars (documents : 15 mars)", lien: "https://www.ubishops.ca/fr/futurs-etudiants/questions-financieres/concours-de-bourses-prix-et-autres-bourses/" },
-    { nom: "Prix et autres bourses", montant: "800 $ à 8 000 $ par année", mode: "demande", annee: 2025,
-      conditions: "Excellence, leadership, activités parascolaires et besoin financier ; surtout non renouvelables.",
-      echeance: "1er mars", lien: "https://www.ubishops.ca/fr/futurs-etudiants/questions-financieres/concours-de-bourses-prix-et-autres-bourses/" },
+    { nom: "Bourses d'excellence Michael Goldbloom", montant: "11 000 $ par année, renouvelable (cégépiens du Québec)", mode: "demande", annee: 2027,
+      conditions: "Dernière année d'études à temps plein au cégep avec une cote R cumulative de 33 ; citoyenneté canadienne ou résidence permanente ; admission à un baccalauréat à temps plein. Formulaire après la demande d'admission : essai (500 mots), vidéo (2 minutes) et deux références. Non cumulable avec les autres bourses de Bishop's.",
+      echeance: "31 mars (résultats vers la mi-avril)", lien: "https://www.ubishops.ca/admissions/scholarships-awards-bursaries/michael-goldbloom-excellence-scholarships/" },
+    { nom: "Bourses d'entrée automatiques", montant: "1 000 $ à 2 000 $ (cégépiens)", mode: "auto", annee: 2027,
+      conditions: "Évaluation automatique selon la cote R retenue pour l'admission ; aucune demande distincte.",
+      echeance: "31 mars", lien: "https://www.ubishops.ca/admissions/scholarships-awards-bursaries/" },
+    { nom: "Bourses d'entrée compétitives, prix et bourses d'aide", montant: "Variable", mode: "demande", annee: 2027,
+      conditions: "Demande distincte requise ; excellence, leadership, activités parascolaires ou besoin financier selon la bourse.",
+      echeance: "31 mars (bourses compétitives)", lien: "https://www.ubishops.ca/admissions/scholarships-awards-bursaries/" },
   ],
   teluq: [
     { nom: "Bourses de la Fondation de la TÉLUQ", montant: "Variable", mode: "demande", annee: 2025,
