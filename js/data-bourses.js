@@ -8,8 +8,8 @@
  */
 
 CE.DONNEES_MAJ = {
-  verifie: "2026-12-07",           // dernière vérification des fiches (AAAA-MM-JJ)
-  prochaine: "2026-12-14",       // prochaine vérification prévue
+  verifie: "2026-12-09",           // dernière vérification des fiches (AAAA-MM-JJ)
+  prochaine: "2026-12-16",       // prochaine vérification prévue
   sources: [
     { t: "Tableau synthèse des bourses universitaires 2025-2026 (Cégep Édouard-Montpetit)", u: "https://mareussite.cegepmontpetit.ca/wp-content/uploads/sites/179/2024/12/Bourses-automne-25-26.docx" },
     { t: "Bourses 2026 (Cégep régional de Lanaudière)", u: "https://360.cegep-lanaudiere.qc.ca/wp-content/uploads/2026/05/8-Bourses-2026.pdf" },
@@ -83,9 +83,9 @@ CE.BOURSES_UNI = {
     { nom: "Bourses d'entrée de la Faculté Gina Cody (génie et informatique)", montant: "3 000 $ ; 5 000 $ pour la bourse « Distinguished »", mode: "auto", annee: 2026,
       conditions: "Cote R supérieure à 34 en génie ou en informatique.",
       echeance: "Aucune demande", lien: "https://www.concordia.ca/ginacody/students/future-students/entrance-awards.html" },
-    { nom: "Bourse d'entrée de subsistance (« Entrance Bursary »)", montant: "Variable", mode: "demande", annee: 2025,
-      conditions: "Nouveaux admis qui ont un besoin financier ; formulaire dans le portail MyConcordia.",
-      echeance: "Voir le site", lien: "https://www.concordia.ca/students/financial/scholarships-funding/bursaries.html" },
+    { nom: "Bourse d'entrée de subsistance (« Entrance Bursary »)", montant: "Variable", mode: "demande", annee: 2026,
+      conditions: "Nouveaux admis au 1er cycle venant du cégep ou du secondaire, avec un besoin financier ; formulaire dans le portail MyConcordia. Non offerte à ceux qui ont déjà fait des études universitaires (y compris les transferts).",
+      echeance: "Du 2 mars au 17 avril (dates de 2026)", lien: "https://www.concordia.ca/students/financial/scholarships-funding/bursaries.html" },
   ],
   uqam: [
     { nom: "Répertoire des bourses de l'UQAM", montant: "Variable", mode: "demande", annee: 2025,

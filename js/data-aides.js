@@ -44,7 +44,7 @@ CE.AIDES = [
 
   { id: "loran", nom: "Bourse Loran", organisme: "Fondation Loran",
     type: "fondation", niveaux: ["cegep", "uni"], criteres: ["implication", "excellence"],
-    montant: "Bourse majeure de plusieurs dizaines de milliers de dollars sur 4 ans, avec mentorat et stages d'été.",
+    montant: "Allocation de 12 000 $ par année, exemption des droits de scolarité dans une université partenaire et jusqu'à 14 000 $ pour les stages d'été, avec mentorat.",
     quand: "Candidature à l'automne de la dernière année du secondaire ou du cégep.",
     desc: "Récompense le caractère, l'engagement et le leadership plus que les notes seules. Très sélective, mais la candidature est gratuite.",
     lien: "https://loranscholar.ca" },
