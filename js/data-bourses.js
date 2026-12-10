@@ -8,8 +8,8 @@
  */
 
 CE.DONNEES_MAJ = {
-  verifie: "2026-12-09",           // dernière vérification des fiches (AAAA-MM-JJ)
-  prochaine: "2026-12-16",       // prochaine vérification prévue
+  verifie: "2026-12-10",           // dernière vérification des fiches (AAAA-MM-JJ)
+  prochaine: "2026-12-17",       // prochaine vérification prévue
   sources: [
     { t: "Tableau synthèse des bourses universitaires 2025-2026 (Cégep Édouard-Montpetit)", u: "https://mareussite.cegepmontpetit.ca/wp-content/uploads/sites/179/2024/12/Bourses-automne-25-26.docx" },
     { t: "Bourses 2026 (Cégep régional de Lanaudière)", u: "https://360.cegep-lanaudiere.qc.ca/wp-content/uploads/2026/05/8-Bourses-2026.pdf" },
@@ -128,7 +128,7 @@ CE.BOURSES_UNI = {
   uqtr: [
     { nom: "Bourses d'excellence à l'admission", montant: "1 500 $ (cote R 33 à 34,99) · 3 000 $ (35 à 36,99)", mode: "auto", annee: 2025,
       conditions: "Avoir conservé une cote R de 33 ou plus dans le programme servant à l'admission.",
-      echeance: "Aucune demande", lien: "https://www.uqtr.ca" },
+      echeance: "Aucune demande", lien: "https://www.uqtr.ca/bourses" },
   ],
   uqac: [
     { nom: "Répertoire des bourses de l'UQAC", montant: "Variable", mode: "demande", annee: 2025,
@@ -138,10 +138,10 @@ CE.BOURSES_UNI = {
   uqar: [
     { nom: "Bourses d'accueil au baccalauréat", montant: "1 000 $ (cote R 31) · 1 500 $ (32) · 2 000 $ (33) · 2 500 $ (34) · 3 000 $ (35 et plus)", mode: "auto", annee: 2025,
       conditions: "Nouveaux étudiants à temps complet admis au baccalauréat sur la base d'un DEC avec une cote R de 31 et plus.",
-      echeance: "Aucune demande", lien: "https://www.uqar.ca/services/services-a-l-etudiant/bourses" },
+      echeance: "Aucune demande", lien: "https://etudes.uqar.ca/bourse/54" },
     { nom: "Bourses d'accueil additionnelles (programmes ciblés)", montant: "1 000 $", mode: "auto", annee: 2025,
       conditions: "Cote R de 27 et plus en chimie de l'environnement, développement des sociétés et territoires, génie, géographie, histoire, informatique, lettres et création littéraire.",
-      echeance: "Aucune demande", lien: "https://www.uqar.ca/services/services-a-l-etudiant/bourses" },
+      echeance: "Aucune demande", lien: "https://etudes.uqar.ca/bourse/303" },
     { nom: "Bourses d'études TELUS-UQAR", montant: "2 500 $", mode: "demande", annee: 2026,
       conditions: "Nouveaux diplômés d'un DEC préuniversitaire ou technique d'un cégep de la Côte-Nord, de la Gaspésie–Îles-de-la-Madeleine, du Bas-Saint-Laurent ou de Chaudière-Appalaches. Détails dans l'outil des bourses de l'UQAR.",
       echeance: "Voir l'outil des bourses", lien: "https://www.uqar.ca/services/services-a-l-etudiant/bourses" },
