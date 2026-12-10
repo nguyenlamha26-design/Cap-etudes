@@ -52,9 +52,9 @@ CE.BOURSES_UNI = {
       echeance: "Aucune demande", lien: "https://www.mcgill.ca/studentaid/fr/autres-sources/bourses-sportives" },
   ],
   laval: [
-    { nom: "Bourse de leadership et d'engagement", montant: "6 000 $ ou 8 000 $ (2 000 $ par année)", mode: "demande", annee: 2026,
-      conditions: "Réalisations exceptionnelles dans un secteur : artistique, entrepreneurial, environnemental, scientifique, social et humanitaire ou sportif.",
-      echeance: "Mi-mars (concours ouvert dès novembre)", lien: "https://www.ulaval.ca/espace-etudiant/bourses-et-aide-financiere/bourses-detudes/bourses-de-leadership-et-dengagement" },
+    { nom: "Répertoire des bourses de l'Université Laval", montant: "Variable", mode: "demande", annee: 2027,
+      conditions: "Pour l'admission 2027, les Bourses de leadership et d'engagement sont réservées à la maîtrise avec mémoire et au doctorat. Au 1er cycle, cherche dans le répertoire les bourses d'admission de ta faculté (case « bourses d'admission », cycle 1).",
+      echeance: "Selon la bourse", lien: "https://repertoire.bbaf.ulaval.ca/bourses?admissionBursary=true&cycle=1&start-search=true" },
     { nom: "Bourses d'excellence à l'admission, Faculté des sciences et de génie", montant: "1 500 $ à 5 000 $", mode: "demande", annee: 2025,
       conditions: "Cote R de 32 et plus, admission à temps complet dans certains baccalauréats en sciences et génie.",
       echeance: "Mi-mars", lien: "https://www.ulaval.ca/espace-etudiant/bourses-et-aide-financiere" },
