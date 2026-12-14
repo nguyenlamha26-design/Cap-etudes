@@ -8,8 +8,8 @@
  */
 
 CE.DONNEES_MAJ = {
-  verifie: "2026-12-10",           // dernière vérification des fiches (AAAA-MM-JJ)
-  prochaine: "2026-12-17",       // prochaine vérification prévue
+  verifie: "2026-12-14",           // dernière vérification des fiches (AAAA-MM-JJ)
+  prochaine: "2026-12-21",       // prochaine vérification prévue
   sources: [
     { t: "Tableau synthèse des bourses universitaires 2025-2026 (Cégep Édouard-Montpetit)", u: "https://mareussite.cegepmontpetit.ca/wp-content/uploads/sites/179/2024/12/Bourses-automne-25-26.docx" },
     { t: "Bourses 2026 (Cégep régional de Lanaudière)", u: "https://360.cegep-lanaudiere.qc.ca/wp-content/uploads/2026/05/8-Bourses-2026.pdf" },
@@ -127,8 +127,8 @@ CE.BOURSES_UNI = {
   ],
   uqtr: [
     { nom: "Bourses d'excellence à l'admission", montant: "1 500 $ (cote R 33 à 34,99) · 3 000 $ (35 à 36,99)", mode: "auto", annee: 2025,
-      conditions: "Avoir conservé une cote R de 33 ou plus dans le programme servant à l'admission.",
-      echeance: "Aucune demande", lien: "https://www.uqtr.ca/bourses" },
+      conditions: "Première admission à l'UQTR, sur la base d'un DEC, dans un programme admissible à l'automne ; cote R de 33 ou plus dans le programme servant à l'admission ; citoyenneté canadienne, résidence permanente ou statut de personne protégée ; temps complet aux deux premiers trimestres. Une seule bourse d'admission par candidat.",
+      echeance: "Aucune demande", lien: "https://oraprdnt.uqtr.uquebec.ca/pls/public/gscw031?owa_no_site=1213&owa_no_fiche=3" },
   ],
   uqac: [
     { nom: "Répertoire des bourses de l'UQAC", montant: "Variable", mode: "demande", annee: 2025,
