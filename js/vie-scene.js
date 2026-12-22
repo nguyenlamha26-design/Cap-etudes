@@ -1,6 +1,6 @@
 /* Moteur de la scène animée : la semaine est découpée en plans (réveil, trajets dans la rue,
-   cours, activités, dodo), avec caméra qui suit le personnage, ciel qui suit l'heure,
-   dialogues avec les personnages et mini-jeux. */
+   cours, activités, dodo), avec caméra qui suit le personnage, ciel qui suit l'heure et mini-jeux.
+   « tableau » anime un seul lieu, pour illustrer une décision ou une surprise. */
 (function () {
   const A = () => window.VIEART;
   const esc = (s) => UI.esc(s);
@@ -67,7 +67,6 @@
     for (let j = depuis; j < 7; j++) {
       const jour = blocs.filter((b) => b.j === j).sort((a, b) => a.h - b.h);
       P.push({ k: "int", lieu: "chambre", act: "reveil", j, h0: 7, h1: 7.5, d: 0.6 });
-      if (o.dialogue && o.dialogue.jour === j) P.push({ k: "dialogue", j, h0: 7.5, h1: 7.5 });
       let ici = "maison", h = 7.5, dinerFait = false;
       jour.forEach((b) => {
         const lieu = lieuDe(b);
@@ -99,6 +98,23 @@
     return P;
   }
 
+  /* Version courte : le départ du matin, un moment marquant par jour (le plus varié possible), les examens et le dodo. */
+  function resumer(P) {
+    const R = [], vus = new Set();
+    const court = (x, d) => R.push(Object.assign({}, x, { d }));
+    const sortie = P.find((x) => x.k === "ext");
+    court(P[0], 0.7);
+    if (sortie) court(sortie, 1.8);
+    for (let j = 0; j < 7; j++) {
+      const jour = P.filter((x) => x.j === j && x.k === "int" && !["reveil", "dodo"].includes(x.act));
+      const choisi = jour.find((x) => !vus.has(x.act + x.lieu)) || jour[0];
+      if (choisi) { vus.add(choisi.act + choisi.lieu); court(choisi, 1.3); }
+      P.filter((x) => x.j === j && (x.k === "jeu" || x.k === "examen")).forEach((x) => R.push(x));
+    }
+    court(P[P.length - 1], 1);
+    return R;
+  }
+
   /* ---------- Gabarit de la scène ---------- */
   function html(o) {
     const gouttes = o.meteo === "clair" ? "" : Array.from({ length: o.meteo === "pluie" ? 40 : 26 }, (_, i) =>
@@ -114,7 +130,6 @@
           ${[1, 2, 4].map((v) => `<button type="button" data-sc="v" data-v="${v}" title="Vitesse ${v}×">${v}×</button>`).join("")}
           <button type="button" data-sc="passer" title="Passer la semaine">⏭</button>
         </div>
-        <div class="sc-couche" id="sc-vn"></div>
         <div class="sc-couche" id="sc-mj"></div>
         <div class="sc-overlay" id="sc-overlay"></div>
       </div>
@@ -221,18 +236,50 @@
     return () => { arrete = true; cancelAnimationFrame(raf); };
   }
 
+  /* ---------- Tableau : un lieu animé derrière une décision, un résultat ou une surprise ---------- */
+  function tableau(el, o) {
+    el.innerHTML = html({ niveau: o.niveau, saison: o.saison, meteo: o.lieu === "rue" ? o.meteo : "clair", hud: "", blocs: [] });
+    const r = monter(el, o), L = A().LIEUX_X, dehors = o.lieu === "rue";
+    if (dehors) vue(r, "ext");
+    else {
+      entrer(r, o.lieu, { look: o.look, pnj: o.pnj, act: o.lieu === "chambre" ? o.act || "" : "", titre: "", formule: formuleDe("", o.profil), couleur: "#4f86ec" });
+      vue(r, "int");
+    }
+    let raf = 0, arrete = false, tFx = 0.2;
+    const t0 = performance.now();
+    const image = (now) => {
+      if (arrete || !r.scene.isConnected) return;
+      const t = (now - t0) / 1000;
+      if (dehors) {
+        const tour = (t * 70) % 1400, aller = tour < 700, x = L.maison + 60 + (aller ? tour : 1400 - tour);
+        r.joueurExt.setAttribute("transform", `translate(${x.toFixed(1)},312) scale(${aller ? 1.15 : -1.15},1.15)`);
+        A().poser(r.pj, o.pose || "marche", t, o.humeur);
+        cadrer(r, x);
+      } else {
+        A().poser(r.intPj, o.pose || r.intInfo.joueur.pose, t, o.humeur);
+        r.intPnj.forEach((p) => A().poser(p.r, p.pose, t, p.pose === "parle" || p.pose === "explique" ? "parle" : "content"));
+      }
+      eclairer(r, o.heure || 14, t);
+      if (o.fx && !o.statique && t > tFx) { tFx = t + 0.45; particule(r, hasard(o.fx), 250 + Math.random() * 500, 150 + Math.random() * 120, "gros"); }
+      raf = requestAnimationFrame(image);
+    };
+    image(t0);
+    if (o.statique) { arrete = true; cancelAnimationFrame(raf); }
+    return () => { arrete = true; cancelAnimationFrame(raf); };
+  }
+
   /* ---------- Mode semaine ---------- */
   function jouer(vueEl, ctx) {
     const r = monter(vueEl, ctx);
-    if (!r) { ctx.resoudre(null); ctx.onFin(); return () => {}; }
+    if (!r) { ctx.onFin(); return () => {}; }
     const { scene } = r;
     const L = A().LIEUX_X;
     const ctrl = scene.querySelector("#sc-ctrl"), hud = scene.querySelector("#sc-hud"), actEl = scene.querySelector("#sc-act");
-    const vn = scene.querySelector("#sc-vn"), mj = scene.querySelector("#sc-mj"), over = scene.querySelector("#sc-overlay");
+    const mj = scene.querySelector("#sc-mj"), over = scene.querySelector("#sc-overlay");
     const strip = vueEl.querySelector("#sc-strip"), tete = vueEl.querySelector("#sc-tete");
-    let resolu = null, humeur = ctx.humeur || "content";
-    let P = plans(ctx.blocs, { dialogue: ctx.dialogue, examen: ctx.examen, revision: ctx.revision, diner: ctx.diner });
-    if (!ctx.dialogue) resolu = ctx.resoudre(null);
+    const humeur = ctx.humeur || "content";
+    const complet = plans(ctx.blocs, { examen: ctx.examen, revision: ctx.revision, diner: ctx.diner });
+    const P = ctx.resume ? resumer(complet) : complet;
     let i = 0, t = 0, tAnim = 0, tFx = 0, vit = ctx.vitesse || 2, pause = false, attente = false, arrete = false, raf = 0, last = performance.now();
     let x = L.maison + 70, dir = 1, entre = -1, hudTxt = "";
     const vehicules = [];
@@ -254,7 +301,6 @@
       arrete = true;
       cancelAnimationFrame(raf);
       scene.removeEventListener("click", surClic);
-      if (!resolu) resolu = ctx.resoudre(null);
       ctx.onFin();
     }
     function surClic(e) {
@@ -269,84 +315,6 @@
     scene.addEventListener("click", surClic);
 
     function suivant() { i++; t = 0; entre = -1; }
-
-    /* --- Dialogue façon roman visuel --- */
-    function dialogue(d) {
-      attente = true;
-      const pn = ctx.pnj[d.pnj] || ctx.pnj.narrateur;
-      actEl.textContent = pn.look ? "💬 " + pn.nom : "💬 Imprévu";
-      entrer(r, d.lieu, { look: ctx.look, pnj: ctx.pnj, act: d.lieu === "chambre" ? "loisir" : "", titre: "", formule: ctx.formule, parent: d.pnj === "parent", coloc: d.pnj === "jade" });
-      vue(r, "int");
-      const portrait = (look, o, cote) => look ? `<div class="vn-perso ${cote}"><svg viewBox="-42 -152 84 116"><g ${cote === "droite" ? 'transform="scale(-1,1)"' : ""}>${A().perso(look, o)}</g></svg></div>` : "";
-      vn.innerHTML = `<div class="vn">${portrait(pn.look, pn.o, "gauche")}${portrait(ctx.look, {}, "droite")}
-        <div class="vn-boite"><div class="vn-nom">${pn.look ? `${esc(pn.nom)} <small>${esc(pn.role || "")}</small>` : "📖 Ta semaine"}</div>
-          <p class="vn-texte"></p><div class="vn-choix"></div><div class="vn-suite">Clique pour continuer ▼</div></div></div>`;
-      vn.classList.add("on");
-      const pG = A().lier(vn.querySelector(".vn-perso.gauche g")), pD = A().lier(vn.querySelector(".vn-perso.droite g"));
-      const texte = vn.querySelector(".vn-texte"), choixEl = vn.querySelector(".vn-choix"), suite = vn.querySelector(".vn-suite"), nom = vn.querySelector(".vn-nom");
-      let parleur = "pnj", complet = true, cible = "", n = 0, apres = null;
-      vn._anim = (tt) => {
-        if (!complet) { n += 0.75; texte.textContent = cible.slice(0, Math.floor(n)); if (n >= cible.length) { complet = true; suite.hidden = !apres; } }
-        A().poser(pG, "debout", tt, !complet && parleur === "pnj" ? "parle" : "content");
-        A().poser(pD, "debout", tt, !complet && parleur === "joueur" ? "parle" : humeur);
-      };
-      const dire = (qui, txt, ensuite, classe = "") => {
-        parleur = qui; cible = txt; n = 0; complet = false; apres = ensuite;
-        texte.className = "vn-texte " + classe; texte.textContent = ""; suite.hidden = true;
-        if (qui === "joueur") nom.innerHTML = "Toi";
-        else if (qui === "pnj") nom.innerHTML = pn.look ? `${esc(pn.nom)} <small>${esc(pn.role || "")}</small>` : "📖 Ta semaine";
-        else nom.innerHTML = "🎲 Résultat";
-      };
-      vn.onclick = (e) => {
-        e.stopPropagation();
-        if (e.target.closest("[data-vc]")) return;
-        if (!complet) { n = cible.length; return; }
-        if (apres) { const f = apres; apres = null; f(); }
-      };
-      const lignes = d.lignes.slice();
-      const ligneSuivante = () => {
-        if (lignes.length) { dire("pnj", lignes.shift(), ligneSuivante); return; }
-        suite.hidden = true;
-        choixEl.innerHTML = d.choix.map((c, k) => `<button type="button" data-vc="${k}">${c.risque ? "🎲 " : ""}${esc(c.t)}</button>`).join("");
-      };
-      choixEl.onclick = (e) => {
-        const b = e.target.closest("[data-vc]"); if (!b) return;
-        e.stopPropagation();
-        const k = Number(b.dataset.vc);
-        choixEl.innerHTML = "";
-        resolu = ctx.resoudre(k);
-        humeur = ctx.humeurApres ? ctx.humeurApres() : humeur;
-        const etapes = [];
-        const rep = d.choix[k].rep;
-        if (rep && pn.look) etapes.push(() => dire("pnj", rep, () => etapes.shift()()));
-        if (resolu.issue) etapes.push(() => dire("issue", resolu.issue.m, () => etapes.shift()(), resolu.issue.ok ? "ok" : "ko"));
-        etapes.push(() => {
-          const chips = puces(resolu.eff || {});
-          choixEl.innerHTML = `${chips ? `<div class="chips">${chips}</div>` : ""}<button type="button" data-vc="go" class="vn-go">Continuer ▶</button>`;
-          suite.hidden = true;
-          choixEl.querySelector(".vn-go").onclick = (ev) => {
-            ev.stopPropagation();
-            fermerVn();
-            const reprendre = () => {
-              // La suite de la semaine suit l'horaire réel (après le choix), à partir du moment du dialogue.
-              const neuf = plans(resolu.blocs, { dialogue: { jour: P[i].j }, examen: ctx.examen, revision: ctx.revision, diner: ctx.diner }, P[i].j);
-              P = P.slice(0, i + 1).concat(neuf.slice(neuf.findIndex((x) => x.k === "dialogue") + 1));
-              redessinerBandeau(resolu.blocs);
-              attente = false; suivant();
-            };
-            if (resolu.jeu) lancerJeu(resolu.jeu, reprendre); else reprendre();
-          };
-        });
-        dire("joueur", d.choix[k].t, () => etapes.shift()());
-      };
-      ligneSuivante();
-    }
-    function fermerVn() { vn.classList.remove("on"); vn.innerHTML = ""; vn._anim = null; vn.onclick = null; }
-    function puces(e) {
-      const p = (v, ico, suf = "") => (v ? `<span class="chip ${v > 0 ? "pos" : "neg"}">${v > 0 ? "+" : "−"}${Math.abs(Math.round(v))}${suf} ${ico}</span>` : "");
-      const n = (v, txt) => (v ? `<span class="chip neu">${v > 0 ? "+" : "−"}${Math.abs(v)} ${txt}</span>` : "");
-      return p(e.energie, "⚡") + p(e.moral, "🙂") + p(e.argent, "💵", " $") + p(e.prep, "📚") + n(e.travail, "h d'emploi 💼") + n(e.etude, "h d'étude ✏️") + n(e.temps, "h de ton temps ⏱️") + (e.stageEte ? `<span class="chip pos">Stage d'été 🚀</span>` : "");
-    }
 
     /* --- Mini-jeux --- */
     function lancerJeu(type, ensuite) {
@@ -408,7 +376,6 @@
       const dt = Math.min(0.1, (now - last) / 1000);
       last = now; tAnim += dt;
       raf = requestAnimationFrame(image);
-      if (vn._anim) vn._anim(tAnim);
       if (over._anim) over._anim(now);
       if (r.intPnj.length) r.intPnj.forEach((p) => A().poser(p.r, p.pose, tAnim, p.pose === "parle" || p.pose === "explique" ? "parle" : "content"));
       if (pause || attente) return;
@@ -416,7 +383,6 @@
       if (!sh) { terminer(); return; }
       if (entre !== i) {
         entre = i;
-        if (sh.k === "dialogue") { dialogue(ctx.dialogue); return; }
         if (sh.k === "jeu") { lancerJeu(sh.jeu, () => { attente = false; suivant(); }); return; }
         if (sh.k === "ext") { vue(r, "ext"); dir = L[sh.a] > L[sh.de] ? 1 : -1; x = L[sh.de] + 40 * dir; }
         if (sh.k === "int" || sh.k === "examen") {
@@ -467,5 +433,5 @@
     return terminer;
   }
 
-  window.VIESCENE = { html, repos, jouer, plans };
+  window.VIESCENE = { html, repos, tableau, jouer, plans };
 })();
