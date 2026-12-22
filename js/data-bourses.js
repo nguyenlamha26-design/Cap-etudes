@@ -8,8 +8,8 @@
  */
 
 CE.DONNEES_MAJ = {
-  verifie: "2026-12-14",           // dernière vérification des fiches (AAAA-MM-JJ)
-  prochaine: "2026-12-21",       // prochaine vérification prévue
+  verifie: "2026-12-22",           // dernière vérification des fiches (AAAA-MM-JJ)
+  prochaine: "2026-12-29",       // prochaine vérification prévue
   sources: [
     { t: "Tableau synthèse des bourses universitaires 2025-2026 (Cégep Édouard-Montpetit)", u: "https://mareussite.cegepmontpetit.ca/wp-content/uploads/sites/179/2024/12/Bourses-automne-25-26.docx" },
     { t: "Bourses 2026 (Cégep régional de Lanaudière)", u: "https://360.cegep-lanaudiere.qc.ca/wp-content/uploads/2026/05/8-Bourses-2026.pdf" },
@@ -140,7 +140,7 @@ CE.BOURSES_UNI = {
       conditions: "Nouveaux étudiants à temps complet admis au baccalauréat sur la base d'un DEC avec une cote R de 31 et plus.",
       echeance: "Aucune demande", lien: "https://etudes.uqar.ca/bourse/54" },
     { nom: "Bourses d'accueil additionnelles (programmes ciblés)", montant: "1 000 $", mode: "auto", annee: 2025,
-      conditions: "Cote R de 27 et plus en chimie de l'environnement, développement des sociétés et territoires, génie, géographie, histoire, informatique, lettres et création littéraire.",
+      conditions: "Cote R de 27 et plus en chimie de l'environnement et des bioressources, développement des sociétés et territoires, génie, géographie, histoire, informatique, lettres et création littéraire.",
       echeance: "Aucune demande", lien: "https://etudes.uqar.ca/bourse/303" },
     { nom: "Bourses d'études TELUS-UQAR", montant: "2 500 $", mode: "demande", annee: 2026,
       conditions: "Nouveaux diplômés d'un DEC préuniversitaire ou technique d'un cégep de la Côte-Nord, de la Gaspésie–Îles-de-la-Madeleine, du Bas-Saint-Laurent ou de Chaudière-Appalaches. Détails dans l'outil des bourses de l'UQAR.",
