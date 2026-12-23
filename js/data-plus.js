@@ -287,7 +287,7 @@ CE.CALENDRIER = {
   ],
   cegep: [
     { m: 9, j: 20, an: -1, fin: { m: 11, j: 30, an: -1 }, t: "Portes ouvertes des universités", d: "Plusieurs facultés tirent des bourses parmi les cégépiens présents (ex. sciences et génie à Laval)." },
-    { m: 11, j: 1, an: -1, fin: { m: 3, j: 31, an: 0 }, t: "Concours de bourses d'admission ouverts", d: "Leadership et engagement (Laval), bourses majeures (McGill), Goldbloom (Bishop's, 31 mars), Loran et Schulich (fondations).", lien: "#/recherche?type=aide" },
+    { m: 11, j: 1, an: -1, fin: { m: 3, j: 31, an: 0 }, t: "Concours de bourses d'admission ouverts", d: "Bourses d'admission des facultés (Laval), bourses majeures (McGill), Goldbloom (Bishop's, 31 mars), Loran et Schulich (fondations).", lien: "#/recherche?type=aide" },
     { m: 1, j: 15, an: 0, t: "UdeM : date limite pour la Faculté de musique", d: "Les auditions ont lieu en février et en mars." },
     { m: 3, j: 1, an: 0, t: "Date limite d'admission dans la plupart des universités", d: "UdeM, Laval (contingentés), Sherbrooke, UQAM, McGill, Concordia, Polytechnique, HEC, Bishop's… Vérifie la fiche de ton programme : certains ferment le 1er février.", important: true },
     { m: 3, j: 1, an: 0, t: "Réservation des résidences de l'UdeM, Polytechnique et HEC", d: "Inscris-toi même avant d'avoir ta réponse d'admission.", lien: "https://www.zumresidences.ca/fr/" },

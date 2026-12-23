@@ -17,7 +17,9 @@
         ${carte("#/secondaire/parcours", "🗺️", "Parcours possibles", "Préuniversitaire, technique, DEC-BAC, DEP, Tremplin DEC : vois tous les chemins.")}
         ${carte("#/secondaire/prealables", "✅", "Préalables par cégep", "Les cours du secondaire exigés pour chaque programme, dans chaque cégep.")}
         ${carte("#/budget", "💰", "Étudier au cégep loin de chez toi", "Logement, épicerie, retours à la maison : estime ton budget pour une année.")}
-        ${carte("#/vie?niveau=cegep", "🗓️", "Une semaine au cégep", "Ton horaire type selon le programme, puis une session complète à simuler.")}
+        ${carte("#/vie?niveau=cegep", "🗓️", "Une semaine au cégep", "Ton horaire type selon le programme : cours, étude, emploi et sommeil.")}
+        ${carte("#/vie?vue=simulation&niveau=cegep", "🎮", "Simulation-jeu d'une session", "Choisis un scénario et vis quinze semaines de décisions, d'imprévus et d'examens.")}
+        ${carte("#/vie?vue=methodes", "🧠", "Méthodes d'étude", "Dix façons d'apprendre mieux, avec une minuterie, un plan de révision et des fiches.")}
         ${carte("#/demarches?niveau=secondaire", "📅", "Dates et démarches", "Quand faire ta demande au cégep, les tours d'admission et les documents à fournir.")}
         ${carte("#/recherche?type=cegep", "🔎", "Trouver un cégep", "Cherche un cégep par ville, région ou programme.")}
       </div>`,
