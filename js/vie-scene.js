@@ -141,6 +141,7 @@
   function monter(vue, o) {
     const scene = vue.querySelector("#scene");
     if (!scene) return null;
+    A().precharger();
     const ext = scene.querySelector("#sc-ext"), int = scene.querySelector("#sc-int");
     const $ = (s) => ext.querySelector(s);
     // Lumières de nuit (fenêtres et lampadaires) recopiées au-dessus du voile sombre.
@@ -155,7 +156,7 @@
     joueurExt.innerHTML = A().perso(o.look);
     const r = {
       scene, ext, int, joueurExt, pj: A().lier(joueurExt), camX: 0, vw: 1000,
-      ciel: [$("#ciel-h"), $("#ciel-b")], soleil: $("#soleil"), lune: $("#lune"), etoiles: $("#etoiles"), fixe: $("#fixe"), nuages: $("#nuages"), collines: $("#collines"), voile: $("#voile"), vehicules: $("#vehicules"),
+      ciel: [$("#ciel-h"), $("#ciel-b")], soleil: $("#soleil"), lune: $("#lune"), etoiles: $("#etoiles"), fixe: $("#fixe"), nuages: $("#nuages"), collines: $("#collines"), voile: $("#voile"), avant: $("#avant-scene"), ombreNuit: "", vehicules: $("#vehicules"),
       intCle: "", intPj: null, intPnj: [], intInfo: null,
     };
     return r;
@@ -173,6 +174,9 @@
     r.ciel[0].setAttribute("stop-color", c1); r.ciel[1].setAttribute("stop-color", c2);
     r.scene.style.setProperty("--nuit", n.toFixed(3));
     r.voile.setAttribute("opacity", (n * 0.42).toFixed(3));
+    // Le personnage et les véhicules passent devant les fenêtres éclairées : on les assombrit à part, par paliers.
+    const sombre = n < 0.1 ? "" : `brightness(${(1 - 0.32 * n).toFixed(1)})`;
+    if (sombre !== r.ombreNuit) { r.ombreNuit = sombre; r.avant.style.filter = sombre; }
     r.etoiles.setAttribute("opacity", n.toFixed(2));
     const hh = ((h % 24) + 24) % 24, ks = (hh - 6) / 14, km = (hh >= 18 ? hh - 18 : hh + 6) / 13;
     const arc = (k) => [r.vw * (0.06 + 0.88 * clamp(k, 0, 1)), 250 - Math.sin(Math.PI * clamp(k, 0, 1)) * 200];
@@ -352,12 +356,12 @@
     }
 
     function vehicule() {
-      const type = Math.random() < 0.3 ? "bus" : Math.random() < 0.2 ? "velo" : "auto";
+      const type = Math.random() < 0.3 ? "bus" : "auto";
       const sens = Math.random() < 0.5 ? 1 : -1;
       const g = document.createElementNS("http://www.w3.org/2000/svg", "g");
       g.innerHTML = A().vehicule(type);
       r.vehicules.appendChild(g);
-      vehicules.push({ g, x: sens > 0 ? r.camX - 150 : r.camX + r.vw + 150, v: sens * (type === "bus" ? 220 : type === "velo" ? 120 : 330), y: sens > 0 ? 392 : 360, sens });
+      vehicules.push({ g, x: sens > 0 ? r.camX - 150 : r.camX + r.vw + 150, v: sens * (type === "bus" ? 220 : 330), y: sens > 0 ? 392 : 360, sens });
     }
 
     function hudMaj(j, h, act, titre) {
@@ -407,7 +411,7 @@
         const pose = sh.k === "examen" ? "ecrit" : r.intInfo.joueur.pose;
         A().poser(r.intPj, pose, tAnim, sh.act === "dodo" ? "neutre" : humeur);
         const ballon = r.int.querySelector("#ballon");
-        if (ballon) { const kk = Math.abs(Math.sin((tAnim + 0.3) * 5)); ballon.setAttribute("transform", `translate(${(560 + 70 * Math.sin(tAnim * 2.5)).toFixed(1)},${(150 - kk * 60).toFixed(1)})`); }
+        if (ballon) { const kk = Math.abs(Math.sin((tAnim + 0.3) * 5)); ballon.setAttribute("transform", `translate(${(580 + 16 * Math.sin(tAnim * 2.1)).toFixed(1)},${(166 - kk * 62).toFixed(1)}) rotate(${((tAnim * 260) % 360).toFixed(0)})`); }
         const aig = r.int.querySelector(".aiguille");
         if (aig) aig.setAttribute("transform", `rotate(${(h * 30) % 360} 840 60)`);
         if (tAnim - tFx > 0.5) {

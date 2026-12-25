@@ -676,7 +676,7 @@ a.tag:hover { filter: brightness(1.15); }
 .sc-int.fondu { animation: fondu .4s ease; }
 @keyframes fondu { from { opacity: 0; transform: scale(1.04); } to { opacity: 1; transform: none; } }
 .sc-int .lum { opacity: calc(.15 + .55 * var(--nuit)); }
-.sc-ext #monde .lum, .sc-ext #lumieres .lum { opacity: calc(var(--nuit) * .95); }
+.sc-ext #monde .lum, .sc-ext #lumieres .lum { opacity: calc(var(--nuit) * .66); }
 .sc-ext #lumieres .halo { opacity: var(--nuit); }
 .sc-int .vapeur { animation: vapeur 2s ease-in-out infinite; }
 .sc-int .bulle-labo { animation: bulle-labo 1.6s ease-in infinite; } .sc-int .bulle-labo.b2 { animation-delay: -.8s; }
